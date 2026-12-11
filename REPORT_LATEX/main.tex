@@ -1,0 +1,576 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------
+% Pacotes
+% ------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{verdeUA}{RGB}{87,176,38}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=0.2em}
+
+% ------------------------------------------------------------
+% Listagens de código MATLAB
+% ------------------------------------------------------------
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{codecomment}{RGB}{34,139,34}
+\definecolor{codekeyword}{RGB}{0,0,180}
+\definecolor{codestring}{RGB}{160,32,240}
+
+\lstdefinestyle{matlab}{
+  language=Matlab,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekeyword}\bfseries,
+  commentstyle=\color{codecomment},
+  stringstyle=\color{codestring},
+  backgroundcolor=\color{codebg},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  frame=single,
+  rulecolor=\color{gray!40},
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  columns=fullflexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ã}{{\~a}}1
+    {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
+    {ó}{{\'o}}1 {ô}{{\^o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1
+    {ç}{{\c{c}}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1
+    {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1 {Ã}{{\~A}}1
+    {º}{{\textordmasculine}}1 {ª}{{\textordfeminine}}1
+}
+\lstset{style=matlab}
+
+% Atalhos
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ------------------------------------------------------------
+\begin{document}
+
+% ============================================================
+% CAPA
+% ============================================================
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[verdeUA, line width=10pt]
+      ([xshift=1.5cm, yshift=-1.5cm]current page.north west)
+      rectangle
+      ([xshift=-1.5cm, yshift=1.5cm]current page.south east);
+  \end{tikzpicture}
+
+  \centering
+  \vspace*{0.3cm}
+  \IfFileExists{logo_ua.png}{%
+    \includegraphics[width=0.5\textwidth]{logo_ua.png}%
+  }{%
+    \fbox{\parbox[c][2.5cm][c]{0.5\textwidth}{\centering UA logo}}%
+  }\par
+
+  \vfill
+  {\color{verdeUA}\rule{\linewidth}{1.2pt}}\par
+  \vspace{0.5cm}
+  {\Huge\scshape Engenharia de Tráfego de\\[0.3cm]
+   Redes de Telecomunicações\par}
+  \vspace{0.5cm}
+  {\color{verdeUA}\rule{\linewidth}{1.2pt}}\par
+  \vspace{0.8cm}
+
+  {\Large\scshape\color{verdeUA} Mini-Projeto 2\par}
+  \vspace{0.3cm}
+  {\large Modelação e Desempenho de Redes e Serviços \textperiodcentered{} Ano Letivo 2026/2027\par}
+
+  \vfill
+  {\large\textbf{Grupo}\par}
+  \vspace{0.3cm}
+  {\large José Fernandes -- 114472\\
+   Pedro Venda -- 139321\par}
+
+  \vspace{0.6cm}
+  {\large\textbf{Autoavaliação da percentagem de trabalho}\par}
+  \vspace{0.3cm}
+  {\large José Fernandes -- 50\%\\
+   Pedro Venda -- 50\%\par}
+
+  \vspace{0.8cm}
+  {\large\textbf{Docente}\par}
+  \vspace{0.3cm}
+  {\large Prof. Amaro de Sousa\par}
+
+  \vfill
+  {\large Departamento de Eletrónica, Telecomunicações e Informática\\
+   Universidade de Aveiro\par}
+  \vspace{0.6cm}
+  {\large Dezembro de 2026\par}
+  \vspace*{0.3cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% 1. INTRODUÇÃO
+% ============================================================
+\section{Introdução}
+
+Neste mini-projeto estudámos a engenharia de tráfego da rede MPLS de um ISP com 16 nós e 29 ligações (dados em \code{InputDataProject2.mat}). A rede suporta dois serviços unicast:
+\begin{itemize}
+  \item \textbf{Serviço 1} (15 fluxos): cada fluxo usa um único caminho;
+  \item \textbf{Serviço 2} (10 fluxos): cada fluxo usa um par de caminhos disjuntos nas ligações, com proteção 1:1 (um caminho de serviço e um de proteção).
+\end{itemize}
+
+Todas as ligações têm 100 Gbps e podem passar a 200 Gbps com um custo de $500 + 0{,}5\,\ell$ ($\ell$ é o comprimento em Km). Uma ligação está a dormir se não pertencer a nenhum caminho do Serviço 1 nem a nenhum caminho de serviço do Serviço 2; consome $14 + 0{,}1\,\ell$ (100 Gbps) ou $20 + 0{,}2\,\ell$ (200 Gbps) em operação e 4 a dormir. A disponibilidade das ligações segue o modelo de Vasseur com MTTR = 12 h e CC = 220 Km:
+\begin{lstlisting}
+MTTR= 12;
+CC= 220;
+MTBF= (CC*365*24)./L;
+A= MTBF./(MTBF + MTTR);
+A(isnan(A))= 1;
+\end{lstlisting}
+
+A disponibilidade de um caminho é o produto das disponibilidades das suas ligações; a de um par de caminhos disjuntos é $1-(1-a_1)(1-a_2)$. A disponibilidade média de cada serviço é a média dos seus fluxos.
+
+Cada Task tem um script (\code{MiniProject2\_ExN\_Jose\_Fernandes\_Pedro\_Venda.m}) com todas as funções de que precisa no fim do ficheiro, incluindo as funções fornecidas \code{calcLinkBand1to1}, \code{kShortestPath} e \code{kShortestPathPairs}, como o enunciado obriga.
+
+% ============================================================
+% 2. TASK 1
+% ============================================================
+\newpage
+\section{Task 1 -- Solução de máxima disponibilidade}
+
+Nesta Task cada fluxo do Serviço 1 usa o caminho mais disponível e cada fluxo do Serviço 2 o par de caminhos mais disponível. Para o caminho mais disponível usámos o \code{kShortestPath} com custo $-\log(A)$ (o caminho mais curto com este custo é o de maior produto de disponibilidades). Para os pares, calculámos todos os pares disjuntos com o \code{kShortestPathPairs} e escolhemos o de maior $1-(1-a_1)(1-a_2)$; o caminho mais disponível do par fica como caminho de serviço.
+
+\begin{lstlisting}
+for f= 1:nT1
+    [path,~]= kShortestPath(costA,T(f,1),T(f,2),1);
+    sP{1,f}= path;
+    sP{2,f}= [];
+end
+for f= nT1+1:nFlows
+    [firstPaths,secondPaths,~]= kShortestPathPairs(costA,T(f,1),T(f,2),inf);
+    bestAv= -1;
+    for i= 1:length(firstPaths)
+        a1= prod(A(sub2ind(size(A),firstPaths{i}(1:end-1),firstPaths{i}(2:end))));
+        a2= prod(A(sub2ind(size(A),secondPaths{i}(1:end-1),secondPaths{i}(2:end))));
+        av= 1 - (1-a1)*(1-a2);
+        if av > bestAv
+            bestAv= av;
+            best= i;
+        end
+    end
+    sP{1,f}= firstPaths(best);
+    sP{2,f}= secondPaths(best);
+end
+\end{lstlisting}
+
+\subsection{1.a -- Disponibilidade média de cada serviço}
+
+\begin{table}[H]
+\centering
+\caption{Disponibilidade média de cada serviço (Task 1).}
+\begin{tabular}{lc}
+\toprule
+Serviço & Disponibilidade média \\
+\midrule
+Serviço 1 & 0,9973600 \\
+Serviço 2 & 0,9999908 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Caminhos e disponibilidade de cada fluxo.}
+\footnotesize
+\begin{tabular}{ccll}
+\toprule
+Fluxo & Origem $\rightarrow$ Destino & Disponibilidade & Caminho(s) \\
+\midrule
+S1-1  & 1 $\rightarrow$ 6   & 0,9965275 & 1 2 3 6 \\
+S1-2  & 1 $\rightarrow$ 7   & 0,9981533 & 1 5 7 \\
+S1-3  & 1 $\rightarrow$ 10  & 0,9975508 & 1 5 9 10 \\
+S1-4  & 1 $\rightarrow$ 15  & 0,9967253 & 1 5 9 11 15 \\
+S1-5  & 1 $\rightarrow$ 16  & 0,9955846 & 1 5 9 11 13 16 \\
+S1-6  & 6 $\rightarrow$ 7   & 0,9965827 & 6 3 4 5 7 \\
+S1-7  & 6 $\rightarrow$ 10  & 0,9974949 & 6 8 11 10 \\
+S1-8  & 6 $\rightarrow$ 15  & 0,9973584 & 6 8 11 15 \\
+S1-9  & 6 $\rightarrow$ 16  & 0,9968618 & 6 8 12 14 16 \\
+S1-10 & 7 $\rightarrow$ 10  & 0,9984576 & 7 9 10 \\
+S1-11 & 7 $\rightarrow$ 15  & 0,9976314 & 7 9 11 15 \\
+S1-12 & 7 $\rightarrow$ 16  & 0,9964897 & 7 9 11 13 16 \\
+S1-13 & 10 $\rightarrow$ 15 & 0,9987931 & 10 11 15 \\
+S1-14 & 10 $\rightarrow$ 16 & 0,9976501 & 10 11 13 16 \\
+S1-15 & 15 $\rightarrow$ 16 & 0,9985384 & 15 13 16 \\
+\midrule
+S2-1  & 1 $\rightarrow$ 6   & 0,9999873 & 1 2 3 6 \,|\, 1 5 4 8 6 \\
+S2-2  & 1 $\rightarrow$ 8   & 0,9999914 & 1 5 4 8 \,|\, 1 2 3 8 \\
+S2-3  & 1 $\rightarrow$ 10  & 0,9999901 & 1 5 9 10 \,|\, 1 2 4 9 11 10 \\
+S2-4  & 1 $\rightarrow$ 16  & 0,9999789 & 1 5 9 11 13 16 \,|\, 1 2 4 8 12 14 16 \\
+S2-5  & 6 $\rightarrow$ 8   & 0,9999986 & 6 8 \,|\, 6 3 8 \\
+S2-6  & 6 $\rightarrow$ 10  & 0,9999920 & 6 8 11 10 \,|\, 6 3 4 9 10 \\
+S2-7  & 6 $\rightarrow$ 16  & 0,9999871 & 6 8 12 14 16 \,|\, 6 3 8 11 13 16 \\
+S2-8  & 8 $\rightarrow$ 10  & 0,9999968 & 8 11 10 \,|\, 8 4 9 10 \\
+S2-9  & 8 $\rightarrow$ 16  & 0,9999941 & 8 12 14 16 \,|\, 8 11 13 16 \\
+S2-10 & 10 $\rightarrow$ 16 & 0,9999918 & 10 11 13 16 \,|\, 10 9 11 12 14 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+No Serviço 2, o primeiro caminho é o de serviço e o segundo o de proteção.
+
+\subsection{1.b -- Capacidade necessária e investimento}
+
+A capacidade necessária em cada sentido de cada ligação é calculada com o \code{calcLinkBand1to1}, juntando os dois serviços numa só lista de fluxos: os fluxos do Serviço 1 não têm caminho de proteção (\code{sP\{2,f\}} vazio) e os do Serviço 2 têm. A função considera o pior caso de falha de uma ligação. Uma ligação precisa de upgrade se a capacidade necessária passar os 100 Gbps (e a solução é inválida se passar os 200 Gbps).
+
+\begin{lstlisting}
+Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
+reqCap= max(Cap(:,3:4),[],2);              % maior dos 2 sentidos
+feasible= all(reqCap <= 200);
+upgraded= reqCap > 100;                    % ligações que passam a 200 Gbps
+invest= sum(500 + 0.5*lenLinks(upgraded));
+\end{lstlisting}
+
+Resultado: \textbf{4 ligações com upgrade} -- \{1-5\} (583,5), \{6-8\} (581,5), \{11-13\} (574,5) e \{13-16\} (571,5) -- com um \textbf{custo de investimento de 2311,0}. Os valores de cada ligação estão na Tabela~\ref{tab:links1}.
+
+\subsection{1.c -- Cargas das ligações}
+
+As cargas sem falhas contam só os caminhos do Serviço 1 e os caminhos de serviço do Serviço 2:
+
+\begin{lstlisting}
+Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
+worstLoad= max(max(Loads(:,3:4)));
+avgLoad= mean(mean(Loads(:,3:4)));
+\end{lstlisting}
+
+Resultado: \textbf{pior carga de 87,60 Gbps} e \textbf{carga média de 35,26 Gbps}.
+
+\begin{longtable}{lccl}
+\caption{Capacidade necessária (1.b) e carga sem falhas (1.c) de cada ligação, nos dois sentidos (Gbps).}\label{tab:links1}\\
+\toprule
+Ligação & Capacidade necessária & Carga sem falhas & Estado \\
+\midrule
+\endfirsthead
+\toprule
+Ligação & Capacidade necessária & Carga sem falhas & Estado \\
+\midrule
+\endhead
+\{1-2\}   & 68,4 / 63,7   & 30,0 / 29,0 & \\
+\{1-5\}   & 107,0 / 103,6 & 87,6 / 81,0 & upgrade \\
+\{2-3\}   & 43,1 / 38,7   & 30,0 / 29,0 & \\
+\{2-4\}   & 25,3 / 25,0   & 0 / 0       & a dormir \\
+\{2-5\}   & 0 / 0         & 0 / 0       & a dormir \\
+\{3-4\}   & 22,5 / 20,4   & 5,3 / 4,7   & \\
+\{3-6\}   & 88,5 / 88,6   & 34,7 / 34,3 & \\
+\{3-8\}   & 37,1 / 38,1   & 0 / 0       & a dormir \\
+\{4-5\}   & 37,6 / 37,2   & 15,0 / 17,8 & \\
+\{4-8\}   & 33,0 / 32,3   & 13,1 / 9,7  & \\
+\{4-9\}   & 34,3 / 35,6   & 0 / 0       & a dormir \\
+\{5-7\}   & 19,5 / 13,6   & 19,5 / 13,6 & \\
+\{5-9\}   & 60,3 / 62,4   & 60,3 / 62,4 & \\
+\{6-8\}   & 108,7 / 105,6 & 86,1 / 86,2 & upgrade \\
+\{7-9\}   & 57,0 / 49,0   & 57,0 / 49,0 & \\
+\{8-11\}  & 81,6 / 81,3   & 51,8 / 50,3 & \\
+\{8-12\}  & 57,2 / 64,4   & 44,1 / 48,7 & \\
+\{9-10\}  & 94,6 / 88,1   & 42,5 / 33,0 & \\
+\{9-11\}  & 94,3 / 96,2   & 74,8 / 78,4 & \\
+\{10-11\} & 84,6 / 87,8   & 75,3 / 75,6 & \\
+\{11-12\} & 19,5 / 17,8   & 0 / 0       & a dormir \\
+\{11-13\} & 98,1 / 102,5  & 68,3 / 71,5 & upgrade \\
+\{11-15\} & 48,4 / 47,6   & 48,4 / 47,6 & \\
+\{12-13\} & 0 / 0         & 0 / 0       & a dormir \\
+\{12-14\} & 76,7 / 82,2   & 44,1 / 48,7 & \\
+\{13-14\} & 0 / 0         & 0 / 0       & a dormir \\
+\{13-15\} & 14,1 / 12,9   & 14,1 / 12,9 & \\
+\{13-16\} & 111,0 / 116,6 & 81,2 / 85,6 & upgrade \\
+\{14-16\} & 76,7 / 82,2   & 44,1 / 48,7 & \\
+\bottomrule
+\end{longtable}
+
+\subsection{1.d -- Consumo de energia}
+
+Uma ligação está em operação se tiver carga sem falhas em algum sentido; a capacidade (100 ou 200 Gbps) vem da 1.b.
+
+\begin{lstlisting}
+active= any(Loads(:,3:4) > 0, 2);          % ligações em operação
+eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
+energy= sum(eOn(active)) + 4*sum(~active);
+\end{lstlisting}
+
+Resultado: \textbf{consumo de energia de 722,6}, com \textbf{7 ligações a dormir}: \{2-4\} \{2-5\} \{3-8\} \{4-9\} \{11-12\} \{12-13\} \{13-14\}.
+
+\subsection{1.e -- Caracterização da solução}
+
+\begin{itemize}
+  \item É a solução com a maior disponibilidade possível nos dois serviços. O Serviço 2, com proteção 1:1, fica acima de 0,99999, enquanto o Serviço 1 fica em cerca de 0,9974.
+  \item Os caminhos mais disponíveis são os mais curtos, por isso o tráfego concentra-se nas ligações do centro da rede: 4 ligações precisam de upgrade (investimento de 2311,0) e a pior carga é de 87,6 Gbps.
+  \item Como os caminhos não foram escolhidos a pensar na energia, só 7 das 29 ligações ficam a dormir (energia de 722,6).
+\end{itemize}
+
+% ============================================================
+% 3. TASK 2
+% ============================================================
+\newpage
+\section{Task 2 -- Minimizar o consumo de energia}
+
+\subsection{2.a -- Algoritmo Multi Start Hill Climbing}
+
+Os candidatos de cada fluxo são os $k$ caminhos (Serviço 1) ou pares de caminhos (Serviço 2) mais curtos em comprimento, calculados com o \code{kShortestPath} e o \code{kShortestPathPairs}. Uma solução é o índice do candidato escolhido para cada fluxo.
+
+A função de avaliação calcula a energia da solução e devolve infinito se alguma ligação precisar de mais de 200 Gbps (solução inválida):
+\begin{lstlisting}
+function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
+    [energy,~,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
+    if feasible
+        v= energy;
+    else
+        v= inf;
+    end
+end
+\end{lstlisting}
+
+A função principal repete, até acabar o tempo, uma solução inicial Greedy Randomized seguida de Hill Climbing, e guarda a melhor solução, o instante em que foi encontrada e o número de execuções do Hill Climbing:
+\begin{lstlisting}
+function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)
+    t= tic;
+    nFlows= size(T,1);
+    bestObj= inf;
+    bestSol= ones(1,nFlows);
+    bestTime= 0;
+    noCycles= 0;
+    while toc(t) < timeLimit
+        [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP);
+        if obj < inf
+            [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit);
+        end
+        noCycles= noCycles + 1;
+        if obj < bestObj
+            bestSol= sol;
+            bestObj= obj;
+            bestTime= toc(t);
+        end
+    end
+end
+\end{lstlisting}
+
+\textbf{Greedy Randomized:} escolhemos uma ordem aleatória dos fluxos e, para cada um, o candidato que dá menor energia junto com os fluxos já colocados (1.ª alternativa do Módulo 6):
+\begin{lstlisting}
+function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
+    nFlows= size(T,1);
+    sol= zeros(1,nFlows);
+    for f= randperm(nFlows)
+        bestP= randi(nSP(f));
+        bestF= inf;
+        for p= 1:nSP(f)
+            sol(f)= p;
+            v= Objective(nNodes,Links,lenLinks,T,sP,sol);
+            if v < bestF
+                bestF= v;
+                bestP= p;
+            end
+        end
+        sol(f)= bestP;
+    end
+    obj= Objective(nNodes,Links,lenLinks,T,sP,sol);
+end
+\end{lstlisting}
+
+\textbf{Hill Climbing:} variante do melhor vizinho. Os vizinhos são as soluções que mudam o candidato de um só fluxo; em cada iteração avaliamos todos e passamos para o melhor, enquanto houver melhoria (e enquanto houver tempo):
+\begin{lstlisting}
+function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit)
+    nFlows= size(T,1);
+    improved= true;
+    while improved && toc(t) < timeLimit
+        bestNeighObj= obj;
+        bestNeigh= sol;
+        for f= 1:nFlows
+            for p= 1:nSP(f)
+                if p ~= sol(f)
+                    neigh= sol;
+                    neigh(f)= p;
+                    v= Objective(nNodes,Links,lenLinks,T,sP,neigh);
+                    if v < bestNeighObj
+                        bestNeighObj= v;
+                        bestNeigh= neigh;
+                    end
+                end
+            end
+        end
+        if bestNeighObj < obj
+            sol= bestNeigh;
+            obj= bestNeighObj;
+        else
+            improved= false;
+        end
+    end
+end
+\end{lstlisting}
+
+\textbf{Avaliação da solução (\code{evalNetwork}):} é a função usada dentro do \code{Objective}. Junta os cálculos da 1.b, 1.c e 1.d (capacidade com o \code{calcLinkBand1to1}, upgrades, investimento, cargas com o \code{calcLinkLoads} e energia), por isso o algoritmo avalia cada solução da mesma forma que a Task 1:
+\begin{lstlisting}
+function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
+    % capacidade necessária com proteção 1:1 (pior caso de falha de uma ligação)
+    Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
+    reqCap= max(Cap(:,3:4),[],2);              % maior dos 2 sentidos
+    feasible= all(reqCap <= 200);
+    upgraded= reqCap > 100;                    % ligações que passam a 200 Gbps
+
+    % custo de investimento: 500 + 0.5*comprimento por cada ligação com upgrade
+    invest= sum(500 + 0.5*lenLinks(upgraded));
+
+    % cargas sem falhas: caminhos do Serviço 1 e caminhos de serviço do Serviço 2
+    Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
+    active= any(Loads(:,3:4) > 0, 2);          % ligações em operação (as outras ficam a dormir)
+
+    % energia: 14+0.1*len (100 Gbps) ou 20+0.2*len (200 Gbps) em operação; 4 a dormir
+    eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
+    energy= sum(eOn(active)) + 4*sum(~active);
+end
+\end{lstlisting}
+Numa solução parcial (durante o Greedy Randomized), os fluxos ainda sem caminho têm índice 0 e são ignorados pelo \code{calcLinkBand1to1} e pelo \code{calcLinkLoads}.
+
+\subsection{2.b e 2.c -- Resultados (60 s)}
+
+\begin{table}[H]
+\centering
+\caption{Melhores soluções da Task 2 para $k$ = 6, 12 e 20.}
+\begin{tabular}{lccc}
+\toprule
+ & $k = 6$ & $k = 12$ & $k = 20$ \\
+\midrule
+Disponibilidade média S1 & 0,9970720 & 0,9969140 & 0,9969268 \\
+Disponibilidade média S2 & 0,9999902 & 0,9999902 & 0,9999894 \\
+Custo de investimento     & 1736,5 & 2856,5 & 3956,5 \\
+Ligações com upgrade      & 3 & 5 & 7 \\
+Pior carga (Gbps)         & 134,30 & 134,30 & 167,80 \\
+Carga média (Gbps)        & 40,01 & 41,48 & 44,17 \\
+\textbf{Consumo de energia} & 519,8 & \textbf{517,5} & 524,6 \\
+Ligações a dormir         & 14 & 16 & 17 \\
+Tempo da melhor solução (s) & 6,91 & 50,30 & 46,16 \\
+Execuções do Hill Climbing & 86 & 36 & 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ligações com upgrade e ligações a dormir (Task 2).}
+\footnotesize
+\begin{tabularx}{\textwidth}{c X X}
+\toprule
+$k$ & Upgrade & A dormir \\
+\midrule
+6  & \{1-5\} \{6-8\} \{13-16\} & \{1-2\} \{2-3\} \{2-4\} \{2-5\} \{3-4\} \{3-6\} \{3-8\} \{4-9\} \{5-7\} \{11-12\} \{11-13\} \{12-14\} \{13-14\} \{14-16\} \\
+12 & \{1-5\} \{6-8\} \{8-11\} \{10-11\} \{13-16\} & \{1-2\} \{2-3\} \{2-4\} \{2-5\} \{3-4\} \{3-6\} \{3-8\} \{4-9\} \{7-9\} \{8-12\} \{9-10\} \{11-12\} \{12-13\} \{12-14\} \{13-14\} \{14-16\} \\
+20 & \{1-5\} \{6-8\} \{8-11\} \{10-11\} \{11-15\} \{13-15\} \{13-16\} & \{1-2\} \{2-3\} \{2-4\} \{2-5\} \{3-4\} \{3-6\} \{3-8\} \{4-9\} \{7-9\} \{8-12\} \{9-10\} \{11-12\} \{11-13\} \{12-13\} \{12-14\} \{13-14\} \{14-16\} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{2.d -- Impacto do número de candidatos}
+
+\begin{itemize}
+  \item Com mais candidatos há mais liberdade para concentrar o tráfego em menos ligações (14, 16 e 17 ligações a dormir), mas cada Hill Climbing demora mais: 86, 36 e 23 execuções em 60 s.
+  \item A melhor energia foi com $k = 12$. Com $k = 20$ o algoritmo correu menos vezes e não chegou a uma solução tão boa.
+  \item Concentrar o tráfego obriga a mais upgrades e a cargas mais altas, por isso o investimento sobe com $k$.
+\end{itemize}
+
+% ============================================================
+% 4. TASK 3
+% ============================================================
+\newpage
+\section{Task 3 -- Minimizar o custo de investimento}
+
+\subsection{3.a -- Algoritmo Multi Start Hill Climbing}
+
+A função \code{MultiStartHC\_Invest} é igual à \code{MultiStartHC\_Energy} da Task 2 e usa as mesmas funções \code{GreedyRandomized}, \code{HillClimbing} e \code{evalNetwork} (ver 2.a), com os mesmos candidatos. A única diferença está na função de avaliação, que passa a devolver o custo de investimento:
+\begin{lstlisting}
+function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
+    [~,invest,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
+    if feasible
+        v= invest;
+    else
+        v= inf;
+    end
+end
+\end{lstlisting}
+
+\subsection{3.b e 3.c -- Resultados (60 s)}
+
+\begin{table}[H]
+\centering
+\caption{Melhores soluções da Task 3 para $k$ = 6, 12 e 20.}
+\begin{tabular}{lccc}
+\toprule
+ & $k = 6$ & $k = 12$ & $k = 20$ \\
+\midrule
+Disponibilidade média S1 & 0,9972011 & 0,9972011 & 0,9972011 \\
+Disponibilidade média S2 & 0,9999908 & 0,9999908 & 0,9999908 \\
+\textbf{Custo de investimento} & \textbf{557,0} & \textbf{557,0} & \textbf{557,0} \\
+Ligações com upgrade      & \{14-16\} & \{14-16\} & \{14-16\} \\
+Pior carga (Gbps)         & 78,70 & 78,70 & 78,70 \\
+Carga média (Gbps)        & 36,74 & 36,93 & 36,71 \\
+Consumo de energia        & 737,5 & 737,5 & 737,5 \\
+Ligações a dormir         & \{2-4\} \{4-9\} \{12-13\} & \{2-4\} \{4-9\} \{12-13\} & \{2-4\} \{4-9\} \{12-13\} \\
+Tempo da melhor solução (s) & 3,98 & 2,35 & 4,43 \\
+Execuções do Hill Climbing & 75 & 33 & 18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{3.d -- Impacto do número de candidatos}
+
+\begin{itemize}
+  \item Os três valores de $k$ chegam ao mesmo investimento mínimo (557,0, só a ligação \{14-16\} com upgrade) em poucos segundos: com $k = 6$ já há candidatos suficientes para espalhar o tráfego.
+  \item Um $k$ maior só reduz o número de execuções do Hill Climbing (75, 33 e 18), sem melhorar o resultado.
+\end{itemize}
+
+% ============================================================
+% 5. TASK 4
+% ============================================================
+\newpage
+\section{Task 4 -- Comparação das soluções}
+
+\begin{table}[H]
+\centering
+\caption{Comparação da solução da Task 1 com as melhores soluções das Tasks 2 e 3.}
+\footnotesize
+\begin{tabular}{lccccccc}
+\toprule
+Solução & Disp. S1 & Disp. S2 & Invest. & Upgr. & Energia & A dormir & Pior carga \\
+\midrule
+Task 1 (máx. disponibilidade)   & \textbf{0,9973600} & \textbf{0,9999908} & 2311,0 & 4 & 722,6 & 7 & 87,60 \\
+Task 2 (mín. energia, $k=12$)   & 0,9969140 & 0,9999902 & 2856,5 & 5 & \textbf{517,5} & 16 & 134,30 \\
+Task 3 (mín. investimento, $k=6$) & 0,9972011 & 0,9999908 & \textbf{557,0} & 1 & 737,5 & 3 & 78,70 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Disponibilidade:} a Task 1 é a melhor, como esperado, mas as diferenças são pequenas. No Serviço 2, a proteção 1:1 mantém a disponibilidade acima de 0,99999 nas três soluções.
+  \item \textbf{Energia:} a Task 2 gasta cerca de 28\% menos do que a Task 1, porque põe 16 ligações a dormir. Em troca, concentra o tráfego (pior carga de 134 Gbps), precisa do maior investimento e tem a menor disponibilidade no Serviço 1, porque usa caminhos mais longos.
+  \item \textbf{Investimento:} a Task 3 precisa só de 1 upgrade, cerca de 4 vezes menos do que a Task 1. Para isso espalha o tráfego por quase todas as ligações, por isso tem a maior energia (só 3 a dormir) e a menor pior carga.
+  \item \textbf{Compromisso:} minimizar a energia e minimizar o investimento são objetivos opostos. Poupar energia obriga a concentrar o tráfego, o que exige upgrades; poupar no investimento obriga a espalhar o tráfego, o que mantém as ligações ligadas. A disponibilidade é pouco afetada por qualquer das duas escolhas.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,13 @@
+# Slides e fichas do professor - nao publicar (o enunciado e publicado)
+*.pdf
+!ENUNCIADO/*.pdf
+
+# Zip do Overleaf (copia da pasta REPORT_LATEX)
+*.zip
+
+# Ficheiros temporarios do MATLAB
+*.asv
+*.m~
+
+# Copia extraida do zip do Overleaf
+Relatorio_MiniProjeto2_Overleaf/
