@@ -449,38 +449,77 @@ end
 \end{lstlisting}
 Numa solução parcial (durante o Greedy Randomized), os fluxos ainda sem caminho têm índice 0 e são ignorados pelo \code{calcLinkBand1to1} e pelo \code{calcLinkLoads}.
 
-\subsection{2.b e 2.c -- Resultados (60 s)}
+\subsection{2.b -- Resultados com $k = 6$ (60 s)}
+
+O algoritmo correu durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2. Resultados da melhor solução:
 
 \begin{table}[H]
 \centering
-\caption{Melhores soluções da Task 2 para $k$ = 6, 12 e 20.}
-\begin{tabular}{lccc}
+\caption{Melhor solução da Task 2 para $k$ = 6.}
+\begin{tabular}{lc}
 \toprule
- & $k = 6$ & $k = 12$ & $k = 20$ \\
+ & $k = 6$ \\
 \midrule
-Disponibilidade média S1 & 0,9970720 & 0,9969140 & 0,9969268 \\
-Disponibilidade média S2 & 0,9999902 & 0,9999902 & 0,9999894 \\
-Custo de investimento     & 1736,5 & 2856,5 & 3956,5 \\
-Ligações com upgrade      & 3 & 5 & 7 \\
-Pior carga (Gbps)         & 134,30 & 134,30 & 167,80 \\
-Carga média (Gbps)        & 40,01 & 41,48 & 44,17 \\
-\textbf{Consumo de energia} & 519,8 & \textbf{517,5} & 524,6 \\
-Ligações a dormir         & 14 & 16 & 17 \\
-Tempo da melhor solução (s) & 6,91 & 50,30 & 46,16 \\
-Execuções do Hill Climbing & 86 & 36 & 23 \\
+Disponibilidade média S1 & 0,9970720 \\
+Disponibilidade média S2 & 0,9999902 \\
+Custo de investimento & 1736,5 \\
+N.º de ligações com upgrade & 3 \\
+Pior carga (Gbps) & 134,30 \\
+Carga média (Gbps) & 40,01 \\
+\textbf{Consumo de energia} & \textbf{519,8} \\
+N.º de ligações a dormir & 14 \\
+Tempo da melhor solução (s) & 6,91 \\
+Execuções do Hill Climbing & 86 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Ligações com upgrade e ligações a dormir (Task 2).}
+\caption{Ligações com upgrade e ligações a dormir (Task 2, $k$ = 6).}
 \footnotesize
 \begin{tabularx}{\textwidth}{c X X}
 \toprule
 $k$ & Upgrade & A dormir \\
 \midrule
-6  & \{1-5\} \{6-8\} \{13-16\} & \{1-2\} \{2-3\} \{2-4\} \{2-5\} \{3-4\} \{3-6\} \{3-8\} \{4-9\} \{5-7\} \{11-12\} \{11-13\} \{12-14\} \{13-14\} \{14-16\} \\
+6 & \{1-5\} \{6-8\} \{13-16\} & \{1-2\} \{2-3\} \{2-4\} \{2-5\} \{3-4\} \{3-6\} \{3-8\} \{4-9\} \{5-7\} \{11-12\} \{11-13\} \{12-14\} \{13-14\} \{14-16\} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{2.c -- Resultados com $k = 12$ e $k = 20$ (60 s)}
+
+Repetimos a 2.b com $k = 12$ e $k = 20$ candidatos para cada fluxo. Resultados das melhores soluções:
+
+\begin{table}[H]
+\centering
+\caption{Melhores soluções da Task 2 para $k$ = 12 e 20.}
+\begin{tabular}{lcc}
+\toprule
+ & $k = 12$ & $k = 20$ \\
+\midrule
+Disponibilidade média S1 & 0,9969140 & 0,9969268 \\
+Disponibilidade média S2 & 0,9999902 & 0,9999894 \\
+Custo de investimento & 2856,5 & 3956,5 \\
+N.º de ligações com upgrade & 5 & 7 \\
+Pior carga (Gbps) & 134,30 & 167,80 \\
+Carga média (Gbps) & 41,48 & 44,17 \\
+\textbf{Consumo de energia} & \textbf{517,5} & \textbf{524,6} \\
+N.º de ligações a dormir & 16 & 17 \\
+Tempo da melhor solução (s) & 50,30 & 46,16 \\
+Execuções do Hill Climbing & 36 & 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ligações com upgrade e ligações a dormir (Task 2, $k$ = 12 e 20).}
+\footnotesize
+\begin{tabularx}{\textwidth}{c X X}
+\toprule
+$k$ & Upgrade & A dormir \\
+\midrule
 12 & \{1-5\} \{6-8\} \{8-11\} \{10-11\} \{13-16\} & \{1-2\} \{2-3\} \{2-4\} \{2-5\} \{3-4\} \{3-6\} \{3-8\} \{4-9\} \{7-9\} \{8-12\} \{9-10\} \{11-12\} \{12-13\} \{12-14\} \{13-14\} \{14-16\} \\
 20 & \{1-5\} \{6-8\} \{8-11\} \{10-11\} \{11-15\} \{13-15\} \{13-16\} & \{1-2\} \{2-3\} \{2-4\} \{2-5\} \{3-4\} \{3-6\} \{3-8\} \{4-9\} \{7-9\} \{8-12\} \{9-10\} \{11-12\} \{11-13\} \{12-13\} \{12-14\} \{13-14\} \{14-16\} \\
 \bottomrule
@@ -549,27 +588,81 @@ function v= solutionInvest(nNodes,Links,lenLinks,T,sP,sol)
 end
 \end{lstlisting}
 
-\subsection{3.b e 3.c -- Resultados (60 s)}
+\subsection{3.b -- Resultados com $k = 6$ (60 s)}
+
+O algoritmo correu durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2. Resultados da melhor solução:
 
 \begin{table}[H]
 \centering
-\caption{Melhores soluções da Task 3 para $k$ = 6, 12 e 20.}
-\begin{tabular}{lccc}
+\caption{Melhor solução da Task 3 para $k$ = 6.}
+\begin{tabular}{lc}
 \toprule
- & $k = 6$ & $k = 12$ & $k = 20$ \\
+ & $k = 6$ \\
 \midrule
-Disponibilidade média S1 & 0,9972011 & 0,9972011 & 0,9972011 \\
-Disponibilidade média S2 & 0,9999908 & 0,9999908 & 0,9999908 \\
-\textbf{Custo de investimento} & \textbf{557,0} & \textbf{557,0} & \textbf{557,0} \\
-Ligações com upgrade      & \{14-16\} & \{14-16\} & \{14-16\} \\
-Pior carga (Gbps)         & 78,70 & 78,70 & 78,70 \\
-Carga média (Gbps)        & 36,74 & 36,93 & 36,71 \\
-Consumo de energia        & 737,5 & 737,5 & 737,5 \\
-Ligações a dormir         & \{2-4\} \{4-9\} \{12-13\} & \{2-4\} \{4-9\} \{12-13\} & \{2-4\} \{4-9\} \{12-13\} \\
-Tempo da melhor solução (s) & 3,98 & 2,35 & 4,43 \\
-Execuções do Hill Climbing & 75 & 33 & 18 \\
+Disponibilidade média S1 & 0,9972011 \\
+Disponibilidade média S2 & 0,9999908 \\
+\textbf{Custo de investimento} & \textbf{557,0} \\
+N.º de ligações com upgrade & 1 \\
+Pior carga (Gbps) & 78,70 \\
+Carga média (Gbps) & 36,74 \\
+Consumo de energia & 737,5 \\
+N.º de ligações a dormir & 3 \\
+Tempo da melhor solução (s) & 3,98 \\
+Execuções do Hill Climbing & 75 \\
 \bottomrule
 \end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ligações com upgrade e ligações a dormir (Task 3, $k$ = 6).}
+\footnotesize
+\begin{tabularx}{\textwidth}{c X X}
+\toprule
+$k$ & Upgrade & A dormir \\
+\midrule
+6 & \{14-16\} & \{2-4\} \{4-9\} \{12-13\} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{3.c -- Resultados com $k = 12$ e $k = 20$ (60 s)}
+
+Repetimos a 3.b com $k = 12$ e $k = 20$ candidatos para cada fluxo. Resultados das melhores soluções:
+
+\begin{table}[H]
+\centering
+\caption{Melhores soluções da Task 3 para $k$ = 12 e 20.}
+\begin{tabular}{lcc}
+\toprule
+ & $k = 12$ & $k = 20$ \\
+\midrule
+Disponibilidade média S1 & 0,9972011 & 0,9972011 \\
+Disponibilidade média S2 & 0,9999908 & 0,9999908 \\
+\textbf{Custo de investimento} & \textbf{557,0} & \textbf{557,0} \\
+N.º de ligações com upgrade & 1 & 1 \\
+Pior carga (Gbps) & 78,70 & 78,70 \\
+Carga média (Gbps) & 36,93 & 36,71 \\
+Consumo de energia & 737,5 & 737,5 \\
+N.º de ligações a dormir & 3 & 3 \\
+Tempo da melhor solução (s) & 2,35 & 4,43 \\
+Execuções do Hill Climbing & 33 & 18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ligações com upgrade e ligações a dormir (Task 3, $k$ = 12 e 20).}
+\footnotesize
+\begin{tabularx}{\textwidth}{c X X}
+\toprule
+$k$ & Upgrade & A dormir \\
+\midrule
+12 & \{14-16\} & \{2-4\} \{4-9\} \{12-13\} \\
+20 & \{14-16\} & \{2-4\} \{4-9\} \{12-13\} \\
+\bottomrule
+\end{tabularx}
 \end{table}
 
 \subsection{3.d -- Impacto do número de candidatos}
