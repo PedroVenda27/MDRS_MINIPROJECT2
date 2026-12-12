@@ -48,7 +48,7 @@ R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 R12= runCase(12,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 R20= runCase(20,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
-% save for Task 4
+% save of results for Exercice 4
 results= {R6, R12, R20};
 save('Task2_resultados.mat','results');
 
@@ -66,17 +66,22 @@ subplot(2,2,3); bar(worst); grid on; xticklabels(labels); ylabel('Worst link loa
 subplot(2,2,4); bar(runs); grid on; xticklabels(labels); ylabel('Hill Climbing runs');
 sgtitle('Task 2 - Minimization of energy consumption');
 
-%% ============================================================
-% FUNCTIONS
-% Our functions:          runCase, MultiStartHC_Energy, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
-% Professor's functions:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
-% ============================================================
+
+%% FUNCTIONS
+
+% Created Functions by Ourselfs: runCase, MultiStartHC_Energy, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
+% Some Functions used are based or copied by MATLABcodes:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 
 %% runCase - Runs the algorithm for one value of k and prints the results requested in 2.b / 2.c
+% Keeps the first k candidates of each flow, runs the algorithm and prints the results
+
+% INPUT: ( k ; allP ; nNodes ; Links ; lenLinks ; L ; A ; T ; nT1 ; timeLimit )
+% OUTPUT: ( R )
+
 function R= runCase(k,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit)
     nFlows= size(T,1);
 
-    % keep only the first k candidates of each flow
+    % keeping the first k candidates of each flow
     sP= cell(2,nFlows);
     nSP= zeros(1,nFlows);
     for f= 1:nFlows
@@ -102,22 +107,12 @@ function R= runCase(k,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit)
 end
 
 %% MultiStartHC_Energy - Multi Start Hill Climbing with Greedy Randomized initial solutions (minimizes the energy)
+% Repeats Greedy Randomized + Hill Climbing until the time limit and keeps the best solution
+
+% INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; nSP ; timeLimit )
+% OUTPUT: ( bestSol ; bestObj ; noCycles ; bestTime )
+
 function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)
-% Multi Start Hill Climbing with initial Greedy Randomized solutions
-% Objective: minimize the energy consumption of the network
-% INPUT:
-%   nNodes    - number of nodes of the network
-%   Links     - matrix with the links of the network
-%   lenLinks  - length (Km) of each link
-%   T         - flows of both services together ([T1; T2])
-%   sP        - candidate paths (sP{1,f} service, sP{2,f} backup)
-%   nSP       - number of candidates of each flow
-%   timeLimit - runtime limit (seconds)
-% OUTPUT:
-%   bestSol  - index of the selected candidate of each flow
-%   bestObj  - energy of the best solution
-%   noCycles - number of Hill Climbing runs
-%   bestTime - runtime at which the best solution was found
 
     t= tic;
     nFlows= size(T,1);
@@ -143,9 +138,12 @@ function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Energy(nNodes,Links,
 end
 
 %% GreedyRandomized - Builds an initial solution: random order of the flows, best candidate (energy) for each flow
+% 1st alternative: random order of the flows; for each flow, the candidate with the lowest energy with the flows already routed
+
+% INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; nSP )
+% OUTPUT: ( sol ; obj )
+
 function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
-% 1st alternative: random order of the flows and, for each flow, the candidate
-% with the lowest energy together with the flows already routed
     nFlows= size(T,1);
     sol= zeros(1,nFlows);
     for f= randperm(nFlows)
@@ -165,8 +163,12 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
 end
 
 %% HillClimbing - Improves a solution by changing the candidate of one flow at a time (best neighbour)
+% Best neighbour variant: neighbours = solutions that change the candidate of a single flow
+
+% INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; nSP ; sol ; obj ; t ; timeLimit )
+% OUTPUT: ( sol ; obj )
+
 function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit)
-% best neighbour variant: neighbours = solutions that change the candidate of a single flow
     nFlows= size(T,1);
     improved= true;
     while improved && toc(t) < timeLimit
@@ -195,8 +197,12 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
 end
 
 %% Objective - Energy of a solution (infinite if any link needs more than 200 Gbps)
+% Energy of the solution; infinite if any link needs more than 200 Gbps
+
+% INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; sol )
+% OUTPUT: ( v )
+
 function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
-% energy of the solution; infinite if any link needs more than 200 Gbps
     [energy,~,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
     if feasible
         v= energy;
@@ -206,22 +212,12 @@ function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
 end
 
 %% EvalNetwork - Calculates upgrades, investment, loads, and energy, using the professor's functions
-function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
 % Evaluates the energy and the investment cost of a solution
-% INPUT:
-%   nNodes   - number of nodes of the network
-%   Links    - matrix with the links of the network
-%   lenLinks - length (Km) of each link (column vector)
-%   T        - flows of both services together ([T1; T2])
-%   sP       - candidate paths: sP{1,f} paths (or service paths) of flow f,
-%              sP{2,f} backup paths (empty for Service 1 flows)
-%   sol      - index of the selected path (or pair of paths) of each flow (0 = no path)
-% OUTPUT:
-%   energy   - energy consumption of all links
-%   invest   - investment cost (upgrade from 100 to 200 Gbps)
-%   feasible - false if any link needs more than 200 Gbps
-%   Cap      - required capacity in each direction of each link (calcLinkBand1to1)
-%   Loads    - load of each link without failures (service paths only)
+
+% INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; sol )
+% OUTPUT: ( energy ; invest ; feasible ; Cap ; Loads )
+
+function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
 
     % required capacity with 1:1 protection (worst single link failure)
     Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
@@ -242,15 +238,12 @@ function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,
 end
 
 %% CalcSolution - Combines everything and calculates the availability of each service
-function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
 % Computes all the requested results of a solution
-% INPUT:
-%   nNodes, Links, L - network (number of nodes, links and lengths)
-%   A                - availability of each link (square matrix)
-%   T, sP, sol       - flows, candidate paths and solution (see evalNetwork)
-%   nT1              - number of Service 1 flows (the first ones in T)
-% OUTPUT:
-%   R - structure with availabilities, capacities, investment, loads and energy
+
+% INPUT: ( nNodes ; Links ; L ; A ; T ; sP ; sol ; nT1 )
+% OUTPUT: ( R - structure with availabilities, capacities, investment, loads and energy )
+
+function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
 
     nFlows= size(T,1);
     lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));
@@ -285,8 +278,12 @@ function a= pathAvail(A,path)
 end
 
 %% printSolution - Prints the requested results of a solution
-function printSolution(R,Links)
 % Prints the results of a solution (computed by calcSolution)
+
+% INPUT: ( R ; Links )
+% OUTPUT: ( - )
+
+function printSolution(R,Links)
     fprintf(' Avg. availability Service 1 = %.7f\n', R.availS1);
     fprintf(' Avg. availability Service 2 = %.7f\n', R.availS2);
     fprintf(' Upgraded links (%d):', numel(R.upgraded));
