@@ -69,7 +69,7 @@ sgtitle('Task 2 - Minimization of energy consumption');
 
 %% FUNCTIONS
 
-% Created Functions by Ourselfs: runCase, MultiStartHC_Energy, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
+% Created Functions by Ourselfs: runCase, MultiStartHC_Energy, GreedyRandomized, HillClimbing, solutionEnergy, evalNetwork, calcSolution, pathAvail, printSolution
 % Some Functions used are based or copied by MATLABcodes:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 
 %% runCase - Runs the algorithm for one value of k and prints the results requested in 2.b / 2.c
@@ -151,7 +151,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
         bestF= inf;
         for p= 1:nSP(f)
             sol(f)= p;
-            v= Objective(nNodes,Links,lenLinks,T,sP,sol);
+            v= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol);
             if v < bestF
                 bestF= v;
                 bestP= p;
@@ -159,7 +159,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
         end
         sol(f)= bestP;
     end
-    obj= Objective(nNodes,Links,lenLinks,T,sP,sol);
+    obj= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol);
 end
 
 %% HillClimbing - Improves a solution by changing the candidate of one flow at a time (best neighbour)
@@ -179,7 +179,7 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
                 if p ~= sol(f)
                     neigh= sol;
                     neigh(f)= p;
-                    v= Objective(nNodes,Links,lenLinks,T,sP,neigh);
+                    v= solutionEnergy(nNodes,Links,lenLinks,T,sP,neigh);
                     if v < bestNeighObj
                         bestNeighObj= v;
                         bestNeigh= neigh;
@@ -196,13 +196,13 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
     end
 end
 
-%% Objective - Energy of a solution (infinite if any link needs more than 200 Gbps)
+%% solutionEnergy - Energy of a solution (infinite if any link needs more than 200 Gbps)
 % Energy of the solution; infinite if any link needs more than 200 Gbps
 
 % INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; sol )
 % OUTPUT: ( v )
 
-function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
+function v= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol)
     [energy,~,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
     if feasible
         v= energy;

@@ -63,7 +63,7 @@ sgtitle('Task 3 - Minimization of investment cost');
 
 %% ============================================================
 % FUNCTIONS
-% Our functions:          runCase, MultiStartHC_Invest, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
+% Our functions:          runCase, MultiStartHC_Invest, GreedyRandomized, HillClimbing, solutionInvest, evalNetwork, calcSolution, pathAvail, printSolution
 % Professor's functions:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 % ============================================================
 
@@ -146,7 +146,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
         bestF= inf;
         for p= 1:nSP(f)
             sol(f)= p;
-            v= Objective(nNodes,Links,lenLinks,T,sP,sol);
+            v= solutionInvest(nNodes,Links,lenLinks,T,sP,sol);
             if v < bestF
                 bestF= v;
                 bestP= p;
@@ -154,7 +154,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
         end
         sol(f)= bestP;
     end
-    obj= Objective(nNodes,Links,lenLinks,T,sP,sol);
+    obj= solutionInvest(nNodes,Links,lenLinks,T,sP,sol);
 end
 
 %% HillClimbing - Improves a solution by changing the candidate of one flow at a time (best neighbour)
@@ -174,7 +174,7 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
                 if p ~= sol(f)
                     neigh= sol;
                     neigh(f)= p;
-                    v= Objective(nNodes,Links,lenLinks,T,sP,neigh);
+                    v= solutionInvest(nNodes,Links,lenLinks,T,sP,neigh);
                     if v < bestNeighObj
                         bestNeighObj= v;
                         bestNeigh= neigh;
@@ -191,13 +191,13 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
     end
 end
 
-%% Objective - Investment cost of a solution (infinite if any link needs more than 200 Gbps)
+%% solutionInvest - Investment cost of a solution (infinite if any link needs more than 200 Gbps)
 % Investment cost of the solution; infinite if any link needs more than 200 Gbps
 
 % INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; sol )
 % OUTPUT: ( v )
 
-function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
+function v= solutionInvest(nNodes,Links,lenLinks,T,sP,sol)
     [~,invest,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
     if feasible
         v= invest;

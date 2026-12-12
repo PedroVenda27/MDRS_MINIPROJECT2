@@ -339,7 +339,7 @@ Os candidatos de cada fluxo são os $k$ caminhos (Serviço 1) ou pares de caminh
 
 A função de avaliação calcula a energia da solução e devolve infinito se alguma ligação precisar de mais de 200 Gbps (solução inválida):
 \begin{lstlisting}
-function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
+function v= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol)
     [energy,~,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
     if feasible
         v= energy;
@@ -383,7 +383,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
         bestF= inf;
         for p= 1:nSP(f)
             sol(f)= p;
-            v= Objective(nNodes,Links,lenLinks,T,sP,sol);
+            v= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol);
             if v < bestF
                 bestF= v;
                 bestP= p;
@@ -391,7 +391,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
         end
         sol(f)= bestP;
     end
-    obj= Objective(nNodes,Links,lenLinks,T,sP,sol);
+    obj= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol);
 end
 \end{lstlisting}
 
@@ -408,7 +408,7 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
                 if p ~= sol(f)
                     neigh= sol;
                     neigh(f)= p;
-                    v= Objective(nNodes,Links,lenLinks,T,sP,neigh);
+                    v= solutionEnergy(nNodes,Links,lenLinks,T,sP,neigh);
                     if v < bestNeighObj
                         bestNeighObj= v;
                         bestNeigh= neigh;
@@ -426,7 +426,7 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
 end
 \end{lstlisting}
 
-\textbf{Avaliação da solução (\code{evalNetwork}):} é a função usada dentro do \code{Objective}. Junta os cálculos da 1.b, 1.c e 1.d (capacidade com o \code{calcLinkBand1to1}, upgrades, investimento, cargas com o \code{calcLinkLoads} e energia), por isso o algoritmo avalia cada solução da mesma forma que a Task 1:
+\textbf{Avaliação da solução (\code{evalNetwork}):} é a função usada dentro do \code{solutionEnergy}. Junta os cálculos da 1.b, 1.c e 1.d (capacidade com o \code{calcLinkBand1to1}, upgrades, investimento, cargas com o \code{calcLinkLoads} e energia), por isso o algoritmo avalia cada solução da mesma forma que a Task 1:
 \begin{lstlisting}
 function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
     % required capacity with 1:1 protection (worst single link failure)
@@ -503,9 +503,9 @@ $k$ & Upgrade & A dormir \\
 
 \subsection{3.a -- Algoritmo Multi Start Hill Climbing}
 
-A função \code{MultiStartHC\_Invest} é igual à \code{MultiStartHC\_Energy} da Task 2 e usa as mesmas funções \code{GreedyRandomized}, \code{HillClimbing} e \code{evalNetwork} (ver 2.a), com os mesmos candidatos. A única diferença está na função de avaliação, que passa a devolver o custo de investimento:
+A função \code{MultiStartHC\_Invest} é igual à \code{MultiStartHC\_Energy} da Task 2 e usa as mesmas funções \code{GreedyRandomized}, \code{HillClimbing} e \code{evalNetwork} (ver 2.a), com os mesmos candidatos. A única diferença está na função de avaliação, \code{solutionInvest} (em vez da \code{solutionEnergy}), que devolve o custo de investimento:
 \begin{lstlisting}
-function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
+function v= solutionInvest(nNodes,Links,lenLinks,T,sP,sol)
     [~,invest,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
     if feasible
         v= invest;
