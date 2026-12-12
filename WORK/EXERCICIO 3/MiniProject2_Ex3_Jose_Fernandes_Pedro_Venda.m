@@ -6,7 +6,7 @@ nNodes= size(Nodes,1);
 nLinks= size(Links,1);
 nT1= size(T1,1);                     % flows of Service 1
 nT2= size(T2,1);                     % flows of Service 2
-T= [T1; T2];                         % both services together (Service 1 flows first)
+T= [T1; T2];                         
 nFlows= nT1 + nT2;
 lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % length of each link (Km)
 
@@ -17,8 +17,13 @@ MTBF= (CC*365*24)./L;
 A= MTBF./(MTBF + MTTR);
 A(isnan(A))= 1;
 
-timeLimit= 60;                       % seconds
-kValues= [6 12 20];                  % number of candidates (3.b: 6 | 3.c: 12 and 20)
+timeLimit= 60; % seconds
+
+% number of candidates
+kValues= [6 12 20];
+
+% 6 for exercise 3.b 
+% 12 & 20 for exercise 3.c
 
 %% Candidate paths (by length)
 % the first 20 are computed once; the first k are the same for k = 6 and 12

@@ -17,7 +17,7 @@ MTBF= (CC*365*24)./L;
 A= MTBF./(MTBF + MTTR);
 A(isnan(A))= 1;
 
-timeLimit= 60;                       % seconds
+timeLimit= 60;  % seconds
 
 % number of candidates
 kValues= [6 12 20];
