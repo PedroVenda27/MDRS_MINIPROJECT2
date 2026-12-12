@@ -489,11 +489,45 @@ $k$ & Upgrade & A dormir \\
 
 \subsection{2.d -- Impacto do número de candidatos}
 
-\begin{itemize}
-  \item Com mais candidatos há mais liberdade para concentrar o tráfego em menos ligações (14, 16 e 17 ligações a dormir), mas cada Hill Climbing demora mais: 86, 36 e 23 execuções em 60 s.
-  \item A melhor energia foi com $k = 12$. Com $k = 20$ o algoritmo correu menos vezes e não chegou a uma solução tão boa.
-  \item Concentrar o tráfego obriga a mais upgrades e a cargas mais altas, por isso o investimento sobe com $k$.
-\end{itemize}
+O número de candidatos $k$ muda duas coisas ao mesmo tempo: o tamanho do espaço de soluções e o tempo que o algoritmo gasta em cada iteração. Os resultados da Task 2 explicam-se pelo compromisso entre estes dois efeitos.
+
+\begin{table}[H]
+\centering
+\caption{Efeito de $k$ no tamanho do problema (25 fluxos).}
+\begin{tabular}{lccc}
+\toprule
+ & $k = 6$ & $k = 12$ & $k = 20$ \\
+\midrule
+Soluções possíveis ($k^{25}$)            & $2{,}8\times10^{19}$ & $9{,}5\times10^{26}$ & $3{,}4\times10^{32}$ \\
+Avaliações no Greedy Randomized ($25k$)   & 150 & 300 & 500 \\
+Vizinhos em cada passo do Hill Climbing ($25(k-1)$) & 125 & 275 & 475 \\
+Execuções do Hill Climbing em 60 s        & 86 & 36 & 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Espaço de procura vs.\ tempo de execução.} Com mais candidatos há soluções melhores disponíveis, mas cada avaliação chama o \code{calcLinkBand1to1}, por isso cada Greedy Randomized e cada passo do Hill Climbing demoram aproximadamente $k$ vezes mais. Em 60 s o algoritmo fez 86 execuções com $k = 6$ e apenas 23 com $k = 20$, ou seja, explorou muito menos pontos de partida.
+
+\textbf{Consumo de energia.} A melhor energia foi obtida com $k = 12$ (517,5), mas a diferença para $k = 6$ (519,8) é pequena e $k = 20$ foi o pior (524,6). Com $k = 6$ os candidatos são caminhos curtos, o que limita a concentração do tráfego. Com $k = 20$ o espaço é tão grande que 23 execuções não chegam para o explorar bem. O valor intermédio $k = 12$ foi o melhor compromisso.
+
+\textbf{Ligações a dormir e upgrades.} Para poupar energia o algoritmo concentra o tráfego em menos ligações: com mais candidatos há mais formas de o fazer (14, 16 e 17 ligações a dormir). Mas concentrar tráfego obriga a mais upgrades (3, 5 e 7), e uma ligação de 200 Gbps consome $20 + 0{,}2\,\ell$ em vez de $14 + 0{,}1\,\ell$. É por isso que a solução de $k = 20$, apesar de ter mais ligações a dormir, gasta mais energia: os 7 upgrades anulam a poupança.
+
+\textbf{Custo de investimento e cargas.} Como o investimento não entra no objetivo da Task 2, ele sobe com $k$ (1736,5, 2856,5 e 3956,5). Pela mesma razão, a pior carga (134,30, 134,30 e 167,80 Gbps) e a carga média (40,01, 41,48 e 44,17 Gbps) também sobem: há menos ligações ativas a transportar o mesmo tráfego.
+
+\textbf{Disponibilidade.} Com mais candidatos o algoritmo pode escolher caminhos mais longos, que têm menor disponibilidade. A disponibilidade do Serviço 1 desce de 0,9970720 ($k = 6$) para cerca de 0,99692 ($k = 12$ e 20). A do Serviço 2 quase não muda (cerca de 0,99999), porque cada fluxo tem dois caminhos disjuntos e a proteção 1:1 compensa caminhos mais longos.
+
+\textbf{Tempo da melhor solução.} Com $k = 6$ a melhor solução foi encontrada aos 6,91 s e o resto do tempo não trouxe melhorias. Com $k = 12$ e $k = 20$ só apareceu aos 50,30 s e 46,16 s, perto do fim, o que indica que o algoritmo ainda estava a melhorar e que 60 s não chegam para estes valores de $k$.
+
+\textbf{Limitação.} Cada valor de $k$ foi corrido uma só vez e o algoritmo é aleatório, por isso diferenças pequenas (como entre $k = 6$ e $k = 12$) podem dever-se em parte ao acaso.
+
+A Figura~\ref{fig:task2d} resume estas tendências para os três valores de $k$ (gráficos gerados pela secção 2.d do script).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/Task2d.png}
+\caption{Task 2: energia, investimento, pior carga e execuções do Hill Climbing para $k$ = 6, 12 e 20.}
+\label{fig:task2d}
+\end{figure}
 
 % ============================================================
 % 4. TASK 3
@@ -540,10 +574,24 @@ Execuções do Hill Climbing & 75 & 33 & 18 \\
 
 \subsection{3.d -- Impacto do número de candidatos}
 
-\begin{itemize}
-  \item Os três valores de $k$ chegam ao mesmo investimento mínimo (557,0, só a ligação \{14-16\} com upgrade) em poucos segundos: com $k = 6$ já há candidatos suficientes para espalhar o tráfego.
-  \item Um $k$ maior só reduz o número de execuções do Hill Climbing (75, 33 e 18), sem melhorar o resultado.
-\end{itemize}
+\textbf{Custo de investimento.} Ao contrário da Task 2, o número de candidatos não muda o resultado: os três valores de $k$ chegam ao mesmo investimento de 557,0, com apenas a ligação \{14-16\} com upgrade. Como o mesmo valor aparece com $k = 6$, 12 e 20, tudo indica que este é o investimento mínimo possível nesta rede: com os 6 caminhos mais curtos já há candidatos suficientes para espalhar o tráfego e evitar outros upgrades.
+
+\textbf{Rapidez.} A melhor solução foi encontrada em poucos segundos (3,98 s, 2,35 s e 4,43 s), logo nas primeiras execuções. Um $k$ maior só reduz o número de execuções do Hill Climbing em 60 s (75, 33 e 18), porque cada uma demora mais, sem melhorar o resultado. Para este objetivo, $k = 6$ é suficiente e é o mais eficiente.
+
+\textbf{Porque o $k$ importa menos do que na Task 2.} Para minimizar o investimento basta espalhar o tráfego de forma a que nenhuma ligação passe dos 100 Gbps, e os caminhos mais curtos já fazem isso. Há muitas soluções diferentes com o mesmo custo (o custo só muda quando uma ligação passa a precisar de upgrade). Já para minimizar a energia é preciso concentrar o tráfego em poucas ligações, e só caminhos alternativos mais longos permitem isso, por isso aí o $k$ tem muito mais impacto.
+
+\textbf{Outros resultados.} Como as três soluções têm o mesmo upgrade e as mesmas 3 ligações a dormir (\{2-4\} \{4-9\} \{12-13\}), a energia (737,5), a pior carga (78,70 Gbps) e as disponibilidades (0,9972011 e 0,9999908) são iguais. Só a carga média muda ligeiramente (36,74, 36,93 e 36,71 Gbps): são soluções diferentes, com o mesmo custo de investimento.
+
+\textbf{Limitação.} Tal como na Task 2, cada $k$ foi corrido uma só vez. Aqui isso é menos importante, porque os três valores chegaram ao mesmo resultado muito depressa.
+
+A Figura~\ref{fig:task3d} mostra estes resultados para os três valores de $k$ (gráficos gerados pela secção 3.d do script).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/Task3d.png}
+\caption{Task 3: energia, investimento, pior carga e execuções do Hill Climbing para $k$ = 6, 12 e 20.}
+\label{fig:task3d}
+\end{figure}
 
 % ============================================================
 % 5. TASK 4
