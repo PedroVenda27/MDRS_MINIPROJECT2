@@ -146,7 +146,9 @@ Esta rede caracteriza-se, principalmente, por suportar dois serviços unicast:
   \item \textbf{Serviço 2} (10 fluxos): cada fluxo usa um par de caminhos disjuntos nas ligações, com proteção 1:1 (um caminho de serviço e um de proteção).
 \end{itemize}
 
-Todas as ligações têm 100 Gbps e podem passar a 200 Gbps com um custo de $500 + 0{,}5\,\ell$ ($\ell$ é o comprimento em Km). Uma ligação está a dormir se não pertencer a nenhum caminho do Serviço 1 nem a nenhum caminho de serviço do Serviço 2; consome $14 + 0{,}1\,\ell$ (100 Gbps) ou $20 + 0{,}2\,\ell$ (200 Gbps) em operação e 4 a dormir. A disponibilidade das ligações segue o modelo de Vasseur com MTTR = 12 h e CC = 220 Km:
+Todas as ligações têm 100 Gbps e podem passar a 200 Gbps com um custo de $500 + 0{,}5\,\ell$ ($\ell$ é o comprimento em Km). Uma ligação encontra-se a dormir (\emph{sleeping mode}) se não pertencer a nenhum caminho do Serviço 1 nem a nenhum caminho de serviço do Serviço 2, ou seja, só pode fazer parte de caminhos de proteção do Serviço 2. Em operação, uma ligação consome $14 + 0{,}1\,\ell$ se tiver 100 Gbps ou $20 + 0{,}2\,\ell$ se tiver 200 Gbps; a dormir, consome 4, qualquer que seja a sua capacidade. O enunciado não indica unidades para o consumo de energia nem para o custo de investimento, por isso os valores deste relatório são apresentados sem unidades.
+
+A disponibilidade das ligações segue o modelo de Vasseur com MTTR = 12 h e CC = 220 Km:
 \begin{lstlisting}
 MTTR= 12;
 CC= 220;
