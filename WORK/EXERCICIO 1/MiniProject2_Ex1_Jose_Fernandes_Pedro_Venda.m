@@ -10,7 +10,7 @@ T= [T1; T2];
 nFlows= nT1 + nT2;
 lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % Length of each link (Km)
 
-% Availability of each link. Using Vasseur model
+% Availability of each link. Using Vasseur Model
 MTTR= 12;
 CC= 220;
 MTBF= (CC*365*24)./L;

@@ -36,38 +36,15 @@ for f= nT1+1:nFlows
     fprintf("Path pairs of flow %d computed\n", f-nT1);
 end
 
-%% 3.b and 3.c
-results= cell(1,numel(kValues));
-for ik= 1:numel(kValues)
-    k= kValues(ik);
+%% 3.b - k = 6 candidate paths (Service 1) and pairs of paths (Service 2)
+R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
-    % keep only the first k candidates of each flow
-    sP= cell(2,nFlows);
-    nSP= zeros(1,nFlows);
-    for f= 1:nFlows
-        nSP(f)= min(k, length(allP{1,f}));
-        sP{1,f}= allP{1,f}(1:nSP(f));
-        if f > nT1
-            sP{2,f}= allP{2,f}(1:nSP(f));
-        end
-    end
-
-    [bestSol,bestObj,noCycles,bestTime]= MultiStartHC_Invest(nNodes,Links,lenLinks,T,sP,nSP,timeLimit);
-    R= calcSolution(nNodes,Links,L,A,T,sP,bestSol,nT1);
-    R.k= k;
-    R.bestTime= bestTime;
-    R.noCycles= noCycles;
-    R.sol= bestSol;
-    R.sP= sP;
-    results{ik}= R;
-
-    fprintf("\nk = %d\n", k);
-    printSolution(R,Links);
-    fprintf(" Running time of the best solution = %.2f s\n", bestTime);
-    fprintf(" Number of Hill Climbing runs = %d\n", noCycles);
-end
+%% 3.c - k = 12 and k = 20
+R12= runCase(12,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
+R20= runCase(20,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
 % save for Task 4
+results= {R6, R12, R20};
 save('Task3_resultados.mat','results');
 
 %% 3.d - plots comparing the 3 values of k
@@ -86,9 +63,38 @@ sgtitle('Task 3 - Minimization of investment cost');
 
 %% ============================================================
 % FUNCTIONS
-% Our functions:          MultiStartHC_Invest, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
+% Our functions:          runCase, MultiStartHC_Invest, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
 % Professor's functions:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 % ============================================================
+
+%% runCase - Runs the algorithm for one value of k and prints the results requested in 3.b / 3.c
+function R= runCase(k,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit)
+    nFlows= size(T,1);
+
+    % keep only the first k candidates of each flow
+    sP= cell(2,nFlows);
+    nSP= zeros(1,nFlows);
+    for f= 1:nFlows
+        nSP(f)= min(k, length(allP{1,f}));
+        sP{1,f}= allP{1,f}(1:nSP(f));
+        if f > nT1
+            sP{2,f}= allP{2,f}(1:nSP(f));
+        end
+    end
+
+    [bestSol,~,noCycles,bestTime]= MultiStartHC_Invest(nNodes,Links,lenLinks,T,sP,nSP,timeLimit);
+    R= calcSolution(nNodes,Links,L,A,T,sP,bestSol,nT1);
+    R.k= k;
+    R.bestTime= bestTime;
+    R.noCycles= noCycles;
+    R.sol= bestSol;
+    R.sP= sP;
+
+    fprintf("\nk = %d\n", k);
+    printSolution(R,Links);
+    fprintf(" Running time of the best solution = %.2f s\n", bestTime);
+    fprintf(" Number of Hill Climbing runs = %d\n", noCycles);
+end
 
 %% MultiStartHC_Invest - Multi Start Hill Climbing with Greedy Randomized initial solutions (minimizes the investment cost)
 function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)

@@ -6,11 +6,11 @@ nNodes= size(Nodes,1);
 nLinks= size(Links,1);
 nT1= size(T1,1);                     % flows of Service 1
 nT2= size(T2,1);                     % flows of Service 2
-T= [T1; T2];                         % both services together (Service 1 flows first)
+T= [T1; T2];                         
 nFlows= nT1 + nT2;
 lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % length of each link (Km)
 
-% availability of each link (Vasseur model, MTTR = 12 h, CC = 220 Km)
+% Availability of each link. Using Vasseur Model
 MTTR= 12;
 CC= 220;
 MTBF= (CC*365*24)./L;
@@ -18,10 +18,15 @@ A= MTBF./(MTBF + MTTR);
 A(isnan(A))= 1;
 
 timeLimit= 60;                       % seconds
-kValues= [6 12 20];                  % number of candidates (2.b: 6 | 2.c: 12 and 20)
+
+% number of candidates
+kValues= [6 12 20];
+                  
+% 6 for exercise 2.b 
+% 12 & 20 for exercice 2.c
 
 %% Candidate paths (by length)
-% the first 20 are computed once; the first k are the same for k = 6 and 12
+% First 20 computed once and the first k are the same for k = 6 and 12
 kMax= max(kValues);
 allP= cell(2,nFlows);
 for f= 1:nT1
@@ -36,38 +41,15 @@ for f= nT1+1:nFlows
     fprintf("Path pairs of flow %d computed\n", f-nT1);
 end
 
-%% 2.b and 2.c
-results= cell(1,numel(kValues));
-for ik= 1:numel(kValues)
-    k= kValues(ik);
+%% 2.b - k = 6 candidate paths (Service 1) and pairs of paths (Service 2)
+R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
-    % keep only the first k candidates of each flow
-    sP= cell(2,nFlows);
-    nSP= zeros(1,nFlows);
-    for f= 1:nFlows
-        nSP(f)= min(k, length(allP{1,f}));
-        sP{1,f}= allP{1,f}(1:nSP(f));
-        if f > nT1
-            sP{2,f}= allP{2,f}(1:nSP(f));
-        end
-    end
-
-    [bestSol,bestObj,noCycles,bestTime]= MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit);
-    R= calcSolution(nNodes,Links,L,A,T,sP,bestSol,nT1);
-    R.k= k;
-    R.bestTime= bestTime;
-    R.noCycles= noCycles;
-    R.sol= bestSol;
-    R.sP= sP;
-    results{ik}= R;
-
-    fprintf("\nk = %d\n", k);
-    printSolution(R,Links);
-    fprintf(" Running time of the best solution = %.2f s\n", bestTime);
-    fprintf(" Number of Hill Climbing runs = %d\n", noCycles);
-end
+%% 2.c - k = 12 and k = 20
+R12= runCase(12,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
+R20= runCase(20,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
 % save for Task 4
+results= {R6, R12, R20};
 save('Task2_resultados.mat','results');
 
 %% 2.d - plots comparing the 3 values of k
@@ -86,9 +68,38 @@ sgtitle('Task 2 - Minimization of energy consumption');
 
 %% ============================================================
 % FUNCTIONS
-% Our functions:          MultiStartHC_Energy, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
+% Our functions:          runCase, MultiStartHC_Energy, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
 % Professor's functions:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 % ============================================================
+
+%% runCase - Runs the algorithm for one value of k and prints the results requested in 2.b / 2.c
+function R= runCase(k,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit)
+    nFlows= size(T,1);
+
+    % keep only the first k candidates of each flow
+    sP= cell(2,nFlows);
+    nSP= zeros(1,nFlows);
+    for f= 1:nFlows
+        nSP(f)= min(k, length(allP{1,f}));
+        sP{1,f}= allP{1,f}(1:nSP(f));
+        if f > nT1
+            sP{2,f}= allP{2,f}(1:nSP(f));
+        end
+    end
+
+    [bestSol,~,noCycles,bestTime]= MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit);
+    R= calcSolution(nNodes,Links,L,A,T,sP,bestSol,nT1);
+    R.k= k;
+    R.bestTime= bestTime;
+    R.noCycles= noCycles;
+    R.sol= bestSol;
+    R.sP= sP;
+
+    fprintf("\nk = %d\n", k);
+    printSolution(R,Links);
+    fprintf(" Running time of the best solution = %.2f s\n", bestTime);
+    fprintf(" Number of Hill Climbing runs = %d\n", noCycles);
+end
 
 %% MultiStartHC_Energy - Multi Start Hill Climbing with Greedy Randomized initial solutions (minimizes the energy)
 function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)
