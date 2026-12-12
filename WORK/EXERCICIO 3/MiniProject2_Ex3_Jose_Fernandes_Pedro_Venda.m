@@ -1,28 +1,28 @@
-%% Task 3 - Minimizar o custo de investimento (Multi Start Hill Climbing)
+%% Task 3 - Minimize the investment cost (Multi Start Hill Climbing)
 clear; clc;
 
 load('../InputDataProject2.mat')        % Nodes, Links, L, T1, T2
 nNodes= size(Nodes,1);
 nLinks= size(Links,1);
-nT1= size(T1,1);                     % fluxos do Serviço 1
-nT2= size(T2,1);                     % fluxos do Serviço 2
-T= [T1; T2];                         % os 2 serviços juntos (primeiro os do Serviço 1)
+nT1= size(T1,1);                     % flows of Service 1
+nT2= size(T2,1);                     % flows of Service 2
+T= [T1; T2];                         % both services together (Service 1 flows first)
 nFlows= nT1 + nT2;
-lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % comprimento de cada ligação (Km)
+lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % length of each link (Km)
 
-% disponibilidade de cada ligação (modelo de Vasseur, MTTR = 12 h, CC = 220 Km)
+% availability of each link (Vasseur model, MTTR = 12 h, CC = 220 Km)
 MTTR= 12;
 CC= 220;
 MTBF= (CC*365*24)./L;
 A= MTBF./(MTBF + MTTR);
 A(isnan(A))= 1;
 
-timeLimit= 60;                       % segundos
-kValues= [6 12 20];                  % nº de candidatos (3.b: 6 | 3.c: 12 e 20)
+timeLimit= 60;                       % seconds
+kValues= [6 12 20];                  % number of candidates (3.b: 6 | 3.c: 12 and 20)
 
 
-%% Caminhos candidatos (pelo comprimento)
-% calculamos os 20 primeiros uma vez; os k primeiros são os mesmos para k = 6 e 12
+%% Candidate paths (by length)
+% the first 20 are computed once; the first k are the same for k = 6 and 12
 kMax= max(kValues);
 allP= cell(2,nFlows);
 for f= 1:nT1
@@ -32,18 +32,18 @@ for f= 1:nT1
 end
 for f= nT1+1:nFlows
     [firstPaths,secondPaths,~]= kShortestPathPairs(L,T(f,1),T(f,2),kMax);
-    allP{1,f}= firstPaths;           % caminho de serviço
-    allP{2,f}= secondPaths;          % caminho de proteção
-    fprintf("Pares de caminhos do fluxo %d calculados\n", f-nT1);
+    allP{1,f}= firstPaths;           % service path
+    allP{2,f}= secondPaths;          % backup path
+    fprintf("Path pairs of flow %d computed\n", f-nT1);
 end
 
 
-%% 3.b e 3.c
+%% 3.b and 3.c
 results= cell(1,numel(kValues));
 for ik= 1:numel(kValues)
     k= kValues(ik);
 
-    % ficar só com os k primeiros candidatos de cada fluxo
+    % keep only the first k candidates of each flow
     sP= cell(2,nFlows);
     nSP= zeros(1,nFlows);
     for f= 1:nFlows
@@ -69,11 +69,11 @@ for ik= 1:numel(kValues)
     fprintf(" Number of Hill Climbing runs = %d\n", noCycles);
 end
 
-% guardar para a Task 4
+% save for Task 4
 save('Task3_resultados.mat','results');
 
 
-%% 3.d - gráficos para comparar os 3 valores de k
+%% 3.d - plots comparing the 3 values of k
 energy= cellfun(@(r) r.energy, results);
 invest= cellfun(@(r) r.invest, results);
 worst= cellfun(@(r) r.worstLoad, results);
@@ -89,27 +89,27 @@ sgtitle('Task 3 - Minimization of investment cost');
 
 
 %% ============================================================
-% FUNÇÕES
+% FUNCTIONS
 % ============================================================
 
-%% Algoritmo (Multi Start Hill Climbing)
+%% Algorithm (Multi Start Hill Climbing)
 
 function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)
-% Multi Start Hill Climbing com soluções iniciais Greedy Randomized
-% Objetivo: minimizar o custo de investimento (upgrades para 200 Gbps)
+% Multi Start Hill Climbing with initial Greedy Randomized solutions
+% Objective: minimize the investment cost (upgrades to 200 Gbps)
 % INPUT:
-%   nNodes    - nº de nós da rede
-%   Links     - matriz com as ligações da rede
-%   lenLinks  - comprimento (Km) de cada ligação
-%   T         - fluxos dos 2 serviços juntos ([T1; T2])
-%   sP        - caminhos candidatos (sP{1,f} serviço, sP{2,f} proteção)
-%   nSP       - nº de candidatos de cada fluxo
-%   timeLimit - tempo de execução (segundos)
+%   nNodes    - number of nodes of the network
+%   Links     - matrix with the links of the network
+%   lenLinks  - length (Km) of each link
+%   T         - flows of both services together ([T1; T2])
+%   sP        - candidate paths (sP{1,f} service, sP{2,f} backup)
+%   nSP       - number of candidates of each flow
+%   timeLimit - runtime limit (seconds)
 % OUTPUT:
-%   bestSol  - índice do candidato escolhido para cada fluxo
-%   bestObj  - custo de investimento da melhor solução
-%   noCycles - nº de execuções do Hill Climbing
-%   bestTime - instante em que foi encontrada a melhor solução
+%   bestSol  - index of the selected candidate of each flow
+%   bestObj  - investment cost of the best solution
+%   noCycles - number of Hill Climbing runs
+%   bestTime - runtime at which the best solution was found
 
     t= tic;
     nFlows= size(T,1);
@@ -119,9 +119,9 @@ function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,
     noCycles= 0;
 
     while toc(t) < timeLimit
-        % solução inicial Greedy Randomized
+        % initial Greedy Randomized solution
         [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP);
-        % melhoria com Hill Climbing (só se a solução inicial for válida)
+        % improvement with Hill Climbing (only if the initial solution is feasible)
         if obj < inf
             [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit);
         end
@@ -135,12 +135,12 @@ function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,
 end
 
 function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
-% 1ª alternativa: ordem aleatória dos fluxos e, para cada fluxo, o candidato
-% que dá menor custo de investimento com os fluxos já colocados
+% 1st alternative: random order of the flows and, for each flow, the candidate
+% with the lowest investment cost together with the flows already routed
     nFlows= size(T,1);
     sol= zeros(1,nFlows);
     for f= randperm(nFlows)
-        bestP= randi(nSP(f));     % se nenhum candidato for válido fica um aleatório
+        bestP= randi(nSP(f));     % if no candidate is feasible, a random one is kept
         bestF= inf;
         for p= 1:nSP(f)
             sol(f)= p;
@@ -156,7 +156,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
 end
 
 function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit)
-% variante do melhor vizinho: vizinhos = soluções que mudam o candidato de um só fluxo
+% best neighbour variant: neighbours = solutions that change the candidate of a single flow
     nFlows= size(T,1);
     improved= true;
     while improved && toc(t) < timeLimit
@@ -185,7 +185,7 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
 end
 
 function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
-% custo de investimento da solução; infinito se alguma ligação precisar de mais de 200 Gbps
+% investment cost of the solution; infinite if any link needs more than 200 Gbps
     [~,invest,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
     if feasible
         v= invest;
@@ -194,52 +194,52 @@ function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
     end
 end
 
-%% Funções de avaliação da solução
+%% Solution evaluation functions
 
 function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
-% Avalia a energia e o custo de investimento de uma solução
+% Evaluates the energy and the investment cost of a solution
 % INPUT:
-%   nNodes   - nº de nós da rede
-%   Links    - matriz com as ligações da rede
-%   lenLinks - comprimento (Km) de cada ligação (vetor coluna)
-%   T        - fluxos dos 2 serviços juntos ([T1; T2])
-%   sP       - caminhos candidatos: sP{1,f} caminhos (ou caminhos de serviço) do fluxo f,
-%              sP{2,f} caminhos de proteção (vazio nos fluxos do Serviço 1)
-%   sol      - índice do caminho (ou par de caminhos) escolhido para cada fluxo (0 = sem caminho)
+%   nNodes   - number of nodes of the network
+%   Links    - matrix with the links of the network
+%   lenLinks - length (Km) of each link (column vector)
+%   T        - flows of both services together ([T1; T2])
+%   sP       - candidate paths: sP{1,f} paths (or service paths) of flow f,
+%              sP{2,f} backup paths (empty for Service 1 flows)
+%   sol      - index of the selected path (or pair of paths) of each flow (0 = no path)
 % OUTPUT:
-%   energy   - consumo de energia de todas as ligações
-%   invest   - custo de investimento (upgrade de 100 para 200 Gbps)
-%   feasible - false se alguma ligação precisar de mais de 200 Gbps
-%   Cap      - capacidade necessária em cada sentido de cada ligação (calcLinkBand1to1)
-%   Loads    - carga de cada ligação sem falhas (só caminhos de serviço)
+%   energy   - energy consumption of all links
+%   invest   - investment cost (upgrade from 100 to 200 Gbps)
+%   feasible - false if any link needs more than 200 Gbps
+%   Cap      - required capacity in each direction of each link (calcLinkBand1to1)
+%   Loads    - load of each link without failures (service paths only)
 
-    % capacidade necessária com proteção 1:1 (pior caso de falha de uma ligação)
+    % required capacity with 1:1 protection (worst single link failure)
     Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
-    reqCap= max(Cap(:,3:4),[],2);              % maior dos 2 sentidos
+    reqCap= max(Cap(:,3:4),[],2);              % highest of the 2 directions
     feasible= all(reqCap <= 200);
-    upgraded= reqCap > 100;                    % ligações que passam a 200 Gbps
+    upgraded= reqCap > 100;                    % links upgraded to 200 Gbps
 
-    % custo de investimento: 500 + 0.5*comprimento por cada ligação com upgrade
+    % investment cost: 500 + 0.5*length for each upgraded link
     invest= sum(500 + 0.5*lenLinks(upgraded));
 
-    % cargas sem falhas: caminhos do Serviço 1 e caminhos de serviço do Serviço 2
+    % loads without failures: Service 1 paths and Service 2 service paths
     Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
-    active= any(Loads(:,3:4) > 0, 2);          % ligações em operação (as outras ficam a dormir)
+    active= any(Loads(:,3:4) > 0, 2);          % links in operation (the others are in sleeping mode)
 
-    % energia: 14+0.1*len (100 Gbps) ou 20+0.2*len (200 Gbps) em operação; 4 a dormir
+    % energy: 14+0.1*len (100 Gbps) or 20+0.2*len (200 Gbps) in operation; 4 in sleeping mode
     eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
     energy= sum(eOn(active)) + 4*sum(~active);
 end
 
 function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
-% Calcula todos os resultados pedidos de uma solução
+% Computes all the requested results of a solution
 % INPUT:
-%   nNodes, Links, L - rede (nº de nós, ligações e comprimentos)
-%   A                - disponibilidade de cada ligação (matriz quadrada)
-%   T, sP, sol       - fluxos, caminhos candidatos e solução (ver evalNetwork)
-%   nT1              - nº de fluxos do Serviço 1 (os primeiros de T)
+%   nNodes, Links, L - network (number of nodes, links and lengths)
+%   A                - availability of each link (square matrix)
+%   T, sP, sol       - flows, candidate paths and solution (see evalNetwork)
+%   nT1              - number of Service 1 flows (the first ones in T)
 % OUTPUT:
-%   R - estrutura com disponibilidades, capacidades, investimento, cargas e energia
+%   R - structure with availabilities, capacities, investment, loads and energy
 
     nFlows= size(T,1);
     lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));
@@ -251,9 +251,9 @@ function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
     R.worstLoad= max(max(R.Loads(:,3:4)));
     R.avgLoad= mean(mean(R.Loads(:,3:4)));
 
-    % disponibilidade de cada fluxo
-    % Serviço 1: produto das disponibilidades das ligações do caminho
-    % Serviço 2: par de caminhos disjuntos -> 1 - (1-a1)*(1-a2)
+    % availability of each flow
+    % Service 1: product of the availabilities of the links of the path
+    % Service 2: pair of disjoint paths -> 1 - (1-a1)*(1-a2)
     R.avail= zeros(1,nFlows);
     for f= 1:nFlows
         a1= pathAvail(A,sP{1,f}{sol(f)});
@@ -273,7 +273,7 @@ function a= pathAvail(A,path)
 end
 
 function printSolution(R,Links)
-% Escreve os resultados de uma solução (calculados por calcSolution)
+% Prints the results of a solution (computed by calcSolution)
     fprintf(' Avg. availability Service 1 = %.7f\n', R.availS1);
     fprintf(' Avg. availability Service 2 = %.7f\n', R.availS2);
     fprintf(' Upgraded links (%d):', numel(R.upgraded));
@@ -286,11 +286,11 @@ function printSolution(R,Links)
     fprintf(' {%d-%d}', Links(R.sleeping,:)');
     fprintf('\n');
     if ~R.feasible
-        fprintf(' ATENCAO: solucao invalida (ha ligacoes com mais de 200 Gbps)\n');
+        fprintf(' WARNING: infeasible solution (some links need more than 200 Gbps)\n');
     end
 end
 
-%% Funções fornecidas pelo professor (copiadas sem alterações)
+%% Functions provided by the professor (copied without changes)
 
 function Loads= calcLinkBand1to1(nNodes,Links,T,sP,Solution)
     nFlows= size(T,1);

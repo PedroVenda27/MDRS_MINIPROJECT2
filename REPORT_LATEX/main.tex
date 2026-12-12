@@ -245,9 +245,9 @@ A capacidade necessária em cada sentido de cada ligação é calculada com o \c
 
 \begin{lstlisting}
 Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
-reqCap= max(Cap(:,3:4),[],2);              % maior dos 2 sentidos
+reqCap= max(Cap(:,3:4),[],2);              % highest of the 2 directions
 feasible= all(reqCap <= 200);
-upgraded= reqCap > 100;                    % ligações que passam a 200 Gbps
+upgraded= reqCap > 100;                    % links upgraded to 200 Gbps
 invest= sum(500 + 0.5*lenLinks(upgraded));
 \end{lstlisting}
 
@@ -312,7 +312,7 @@ Ligação & Capacidade necessária & Carga sem falhas & Estado \\
 Uma ligação está em operação se tiver carga sem falhas em algum sentido; a capacidade (100 ou 200 Gbps) vem da 1.b.
 
 \begin{lstlisting}
-active= any(Loads(:,3:4) > 0, 2);          % ligações em operação
+active= any(Loads(:,3:4) > 0, 2);          % links in operation
 eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
 energy= sum(eOn(active)) + 4*sum(~active);
 \end{lstlisting}
@@ -429,20 +429,20 @@ end
 \textbf{Avaliação da solução (\code{evalNetwork}):} é a função usada dentro do \code{Objective}. Junta os cálculos da 1.b, 1.c e 1.d (capacidade com o \code{calcLinkBand1to1}, upgrades, investimento, cargas com o \code{calcLinkLoads} e energia), por isso o algoritmo avalia cada solução da mesma forma que a Task 1:
 \begin{lstlisting}
 function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
-    % capacidade necessária com proteção 1:1 (pior caso de falha de uma ligação)
+    % required capacity with 1:1 protection (worst single link failure)
     Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
-    reqCap= max(Cap(:,3:4),[],2);              % maior dos 2 sentidos
+    reqCap= max(Cap(:,3:4),[],2);              % highest of the 2 directions
     feasible= all(reqCap <= 200);
-    upgraded= reqCap > 100;                    % ligações que passam a 200 Gbps
+    upgraded= reqCap > 100;                    % links upgraded to 200 Gbps
 
-    % custo de investimento: 500 + 0.5*comprimento por cada ligação com upgrade
+    % investment cost: 500 + 0.5*length for each upgraded link
     invest= sum(500 + 0.5*lenLinks(upgraded));
 
-    % cargas sem falhas: caminhos do Serviço 1 e caminhos de serviço do Serviço 2
+    % loads without failures: Service 1 paths and Service 2 service paths
     Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
-    active= any(Loads(:,3:4) > 0, 2);          % ligações em operação (as outras ficam a dormir)
+    active= any(Loads(:,3:4) > 0, 2);          % links in operation (the others are in sleeping mode)
 
-    % energia: 14+0.1*len (100 Gbps) ou 20+0.2*len (200 Gbps) em operação; 4 a dormir
+    % energy: 14+0.1*len (100 Gbps) or 20+0.2*len (200 Gbps) in operation; 4 in sleeping mode
     eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
     energy= sum(eOn(active)) + 4*sum(~active);
 end

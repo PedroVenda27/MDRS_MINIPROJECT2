@@ -1,38 +1,38 @@
-%% Task 1 - Solução com o caminho (e par de caminhos) mais disponível
+%% Task 1 - Solution with the most available path (and pair of paths)
 clear; clc;
 
 load('../InputDataProject2.mat')        % Nodes, Links, L, T1, T2
 nNodes= size(Nodes,1);
 nLinks= size(Links,1);
-nT1= size(T1,1);                     % fluxos do Serviço 1
-nT2= size(T2,1);                     % fluxos do Serviço 2
-T= [T1; T2];                         % os 2 serviços juntos (primeiro os do Serviço 1)
+nT1= size(T1,1);                     % flows of Service 1
+nT2= size(T2,1);                     % flows of Service 2
+T= [T1; T2];                         
 nFlows= nT1 + nT2;
-lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % comprimento de cada ligação (Km)
+lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % length of each link (Km)
 
-% disponibilidade de cada ligação (modelo de Vasseur, MTTR = 12 h, CC = 220 Km)
+% availability of each link (Vasseur model, MTTR = 12 h, CC = 220 Km)
 MTTR= 12;
 CC= 220;
 MTBF= (CC*365*24)./L;
 A= MTBF./(MTBF + MTTR);
 A(isnan(A))= 1;
-costA= -log(A);                      % "comprimento" para obter os caminhos mais disponíveis
+costA= -log(A);                      % "length" used to get the most available paths
 
 
-%% Caminhos da solução
-% sP{1,f}{1} - caminho (Serviço 1) ou caminho de serviço (Serviço 2) do fluxo f
-% sP{2,f}{1} - caminho de proteção (vazio nos fluxos do Serviço 1)
+%% Paths of the solution
+% sP{1,f}{1} - path (Service 1) or service path (Service 2) of flow f
+% sP{2,f}{1} - backup path (empty for Service 1 flows)
 sP= cell(2,nFlows);
 
-% Serviço 1: caminho mais disponível = caminho mais curto com custo -log(A)
+% Service 1: most available path = shortest path with cost -log(A)
 for f= 1:nT1
     [path,~]= kShortestPath(costA,T(f,1),T(f,2),1);
     sP{1,f}= path;
     sP{2,f}= [];
 end
 
-% Serviço 2: par de caminhos disjuntos com maior disponibilidade 1-(1-a1)(1-a2)
-% (calculamos todos os pares e escolhemos o melhor)
+% Service 2: pair of disjoint paths with the highest availability 1-(1-a1)(1-a2)
+% (all pairs are computed and the best one is selected)
 for f= nT1+1:nFlows
     [firstPaths,secondPaths,~]= kShortestPathPairs(costA,T(f,1),T(f,2),inf);
     bestAv= -1;
@@ -45,17 +45,17 @@ for f= nT1+1:nFlows
             best= i;
         end
     end
-    sP{1,f}= firstPaths(best);       % o caminho mais disponível do par fica como caminho de serviço
+    sP{1,f}= firstPaths(best);       % the most available path of the pair is the service path
     sP{2,f}= secondPaths(best);
-    fprintf("Par de caminhos do fluxo %d calculado\n", f-nT1);
+    fprintf("Path pair of flow %d computed\n", f-nT1);
 end
 
-sol= ones(1,nFlows);                 % cada fluxo usa o único caminho (par) guardado
+sol= ones(1,nFlows);                 % each flow uses its only stored path (pair)
 R= calcSolution(nNodes,Links,L,A,T,sP,sol,nT1);
 
 
 %% 1.a
-% disponibilidade média de cada serviço
+% average availability of each service
 fprintf("\n1.a\n");
 for f= 1:nFlows
     if f <= nT1
@@ -70,14 +70,14 @@ fprintf("Avg. availability Service 2 = %.7f\n", R.availS2);
 
 
 %% 1.b
-% capacidade necessária em cada sentido de cada ligação (calcLinkBand1to1)
+% required capacity in each direction of each link (calcLinkBand1to1)
 fprintf("\n1.b\n");
 for i= 1:nLinks
     fprintf("{%2d-%2d}: %6.1f %6.1f Gbps", Links(i,1), Links(i,2), R.Cap(i,3), R.Cap(i,4));
     if R.reqCap(i) > 200
-        fprintf("  -> mais de 200 Gbps!");
+        fprintf("  -> more than 200 Gbps!");
     elseif R.reqCap(i) > 100
-        fprintf("  -> upgrade para 200 Gbps (custo %.1f)", 500 + 0.5*lenLinks(i));
+        fprintf("  -> upgrade to 200 Gbps (cost %.1f)", 500 + 0.5*lenLinks(i));
     end
     fprintf("\n");
 end
@@ -87,7 +87,7 @@ fprintf("\nInvestment cost = %.1f\n", R.invest);
 
 
 %% 1.c
-% cargas das ligações sem falhas
+% link loads without failures
 fprintf("\n1.c\n");
 for i= 1:nLinks
     fprintf("{%2d-%2d}: %6.1f %6.1f Gbps\n", Links(i,1), Links(i,2), R.Loads(i,3), R.Loads(i,4));
@@ -97,18 +97,18 @@ fprintf("Avg. link load  = %.2f Gbps\n", R.avgLoad);
 
 
 %% 1.d
-% consumo de energia e ligações a dormir
+% energy consumption and links in sleeping mode
 fprintf("\n1.d\n");
 fprintf("Energy consumption = %.1f\n", R.energy);
 fprintf("Links in sleeping mode (%d):", numel(R.sleeping));
 fprintf(" {%d-%d}", Links(R.sleeping,:)');
 fprintf("\n");
 
-% guardar para a Task 4
+% save for Task 4
 save('Task1_resultados.mat','R','sP','sol');
 
 
-%% gráficos
+%% plots
 figure;
 bar(1:nLinks, R.Cap(:,3:4));
 hold on
@@ -135,55 +135,55 @@ title('1.c - Link loads without failures');
 
 
 %% ============================================================
-% FUNÇÕES
+% FUNCTIONS
 % ============================================================
 
-%% Funções de avaliação da solução
+%% Solution evaluation functions
 
 function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
-% Avalia a energia e o custo de investimento de uma solução
+% Evaluates the energy and the investment cost of a solution
 % INPUT:
-%   nNodes   - nº de nós da rede
-%   Links    - matriz com as ligações da rede
-%   lenLinks - comprimento (Km) de cada ligação (vetor coluna)
-%   T        - fluxos dos 2 serviços juntos ([T1; T2])
-%   sP       - caminhos candidatos: sP{1,f} caminhos (ou caminhos de serviço) do fluxo f,
-%              sP{2,f} caminhos de proteção (vazio nos fluxos do Serviço 1)
-%   sol      - índice do caminho (ou par de caminhos) escolhido para cada fluxo (0 = sem caminho)
+%   nNodes   - number of nodes of the network
+%   Links    - matrix with the links of the network
+%   lenLinks - length (Km) of each link (column vector)
+%   T        - flows of both services together ([T1; T2])
+%   sP       - candidate paths: sP{1,f} paths (or service paths) of flow f,
+%              sP{2,f} backup paths (empty for Service 1 flows)
+%   sol      - index of the selected path (or pair of paths) of each flow (0 = no path)
 % OUTPUT:
-%   energy   - consumo de energia de todas as ligações
-%   invest   - custo de investimento (upgrade de 100 para 200 Gbps)
-%   feasible - false se alguma ligação precisar de mais de 200 Gbps
-%   Cap      - capacidade necessária em cada sentido de cada ligação (calcLinkBand1to1)
-%   Loads    - carga de cada ligação sem falhas (só caminhos de serviço)
+%   energy   - energy consumption of all links
+%   invest   - investment cost (upgrade from 100 to 200 Gbps)
+%   feasible - false if any link needs more than 200 Gbps
+%   Cap      - required capacity in each direction of each link (calcLinkBand1to1)
+%   Loads    - load of each link without failures (service paths only)
 
-    % capacidade necessária com proteção 1:1 (pior caso de falha de uma ligação)
+    % required capacity with 1:1 protection (worst single link failure)
     Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
-    reqCap= max(Cap(:,3:4),[],2);              % maior dos 2 sentidos
+    reqCap= max(Cap(:,3:4),[],2);              % highest of the 2 directions
     feasible= all(reqCap <= 200);
-    upgraded= reqCap > 100;                    % ligações que passam a 200 Gbps
+    upgraded= reqCap > 100;                    % links upgraded to 200 Gbps
 
-    % custo de investimento: 500 + 0.5*comprimento por cada ligação com upgrade
+    % investment cost: 500 + 0.5*length for each upgraded link
     invest= sum(500 + 0.5*lenLinks(upgraded));
 
-    % cargas sem falhas: caminhos do Serviço 1 e caminhos de serviço do Serviço 2
+    % loads without failures: Service 1 paths and Service 2 service paths
     Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
-    active= any(Loads(:,3:4) > 0, 2);          % ligações em operação (as outras ficam a dormir)
+    active= any(Loads(:,3:4) > 0, 2);          % links in operation (the others are in sleeping mode)
 
-    % energia: 14+0.1*len (100 Gbps) ou 20+0.2*len (200 Gbps) em operação; 4 a dormir
+    % energy: 14+0.1*len (100 Gbps) or 20+0.2*len (200 Gbps) in operation; 4 in sleeping mode
     eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
     energy= sum(eOn(active)) + 4*sum(~active);
 end
 
 function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
-% Calcula todos os resultados pedidos de uma solução
+% Computes all the requested results of a solution
 % INPUT:
-%   nNodes, Links, L - rede (nº de nós, ligações e comprimentos)
-%   A                - disponibilidade de cada ligação (matriz quadrada)
-%   T, sP, sol       - fluxos, caminhos candidatos e solução (ver evalNetwork)
-%   nT1              - nº de fluxos do Serviço 1 (os primeiros de T)
+%   nNodes, Links, L - network (number of nodes, links and lengths)
+%   A                - availability of each link (square matrix)
+%   T, sP, sol       - flows, candidate paths and solution (see evalNetwork)
+%   nT1              - number of Service 1 flows (the first ones in T)
 % OUTPUT:
-%   R - estrutura com disponibilidades, capacidades, investimento, cargas e energia
+%   R - structure with availabilities, capacities, investment, loads and energy
 
     nFlows= size(T,1);
     lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));
@@ -195,9 +195,9 @@ function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
     R.worstLoad= max(max(R.Loads(:,3:4)));
     R.avgLoad= mean(mean(R.Loads(:,3:4)));
 
-    % disponibilidade de cada fluxo
-    % Serviço 1: produto das disponibilidades das ligações do caminho
-    % Serviço 2: par de caminhos disjuntos -> 1 - (1-a1)*(1-a2)
+    % availability of each flow
+    % Service 1: product of the availabilities of the links of the path
+    % Service 2: pair of disjoint paths -> 1 - (1-a1)*(1-a2)
     R.avail= zeros(1,nFlows);
     for f= 1:nFlows
         a1= pathAvail(A,sP{1,f}{sol(f)});
@@ -216,7 +216,7 @@ function a= pathAvail(A,path)
     a= prod(A(sub2ind(size(A),path(1:end-1),path(2:end))));
 end
 
-%% Funções fornecidas pelo professor (copiadas sem alterações)
+%% Functions provided by the professor (copied without changes)
 
 function Loads= calcLinkBand1to1(nNodes,Links,T,sP,Solution)
     nFlows= size(T,1);

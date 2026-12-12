@@ -1,5 +1,5 @@
-%% Task 4 - Comparação das soluções das Tasks 1, 2 e 3
-% É preciso correr primeiro os scripts das Tasks 1, 2 e 3 (guardam os resultados em .mat)
+%% Task 4 - Comparison of the solutions of Tasks 1, 2 and 3
+% The scripts of Tasks 1, 2 and 3 must be run first (they save their results in .mat files)
 clear; clc;
 
 load('../InputDataProject2.mat')        % Nodes, Links, L, T1, T2
@@ -8,15 +8,15 @@ S1= load('../EXERCICIO 1/Task1_resultados.mat');
 S2= load('../EXERCICIO 2/Task2_resultados.mat');
 S3= load('../EXERCICIO 3/Task3_resultados.mat');
 
-% Task 1: solução de máxima disponibilidade
+% Task 1: maximum availability solution
 R1= S1.R;
 
-% Task 2: melhor solução = menor energia entre k = 6, 12 e 20
+% Task 2: best solution = lowest energy among k = 6, 12 and 20
 energy= cellfun(@(r) r.energy, S2.results);
 [~,i2]= min(energy);
 R2= S2.results{i2};
 
-% Task 3: melhor solução = menor investimento (empate: menor energia)
+% Task 3: best solution = lowest investment (tie: lowest energy)
 invest= cellfun(@(r) r.invest, S3.results);
 energy3= cellfun(@(r) r.energy, S3.results);
 cand= find(invest == min(invest));
@@ -28,7 +28,7 @@ sols= {R1, R2, R3};
 names= ["Task 1 (max. availability)", sprintf("Task 2 (min. energy, k=%d)", R2.k), sprintf("Task 3 (min. investment, k=%d)", R3.k)];
 
 
-%% Tabela de comparação
+%% Comparison table
 fprintf("%-34s %12s %12s %10s %8s %10s %10s %9s %9s\n", "Solution", "Avail. S1", "Avail. S2", ...
     "Invest.", "Upgr.", "Energy", "Sleeping", "Worst", "Avg.");
 for s= 1:3
@@ -43,7 +43,7 @@ for s= 1:3
 end
 
 
-%% Gráficos
+%% Plots
 availS1= cellfun(@(r) r.availS1, sols);
 availS2= cellfun(@(r) r.availS2, sols);
 inv= cellfun(@(r) r.invest, sols);
@@ -61,13 +61,13 @@ sgtitle('Task 4 - Availability vs energy vs investment');
 
 
 %% ============================================================
-% FUNÇÕES
+% FUNCTIONS
 % ============================================================
 
-%% Funções de avaliação da solução
+%% Solution evaluation functions
 
 function printSolution(R,Links)
-% Escreve os resultados de uma solução (calculados por calcSolution)
+% Prints the results of a solution (computed by calcSolution)
     fprintf(' Avg. availability Service 1 = %.7f\n', R.availS1);
     fprintf(' Avg. availability Service 2 = %.7f\n', R.availS2);
     fprintf(' Upgraded links (%d):', numel(R.upgraded));
@@ -80,6 +80,6 @@ function printSolution(R,Links)
     fprintf(' {%d-%d}', Links(R.sleeping,:)');
     fprintf('\n');
     if ~R.feasible
-        fprintf(' ATENCAO: solucao invalida (ha ligacoes com mais de 200 Gbps)\n');
+        fprintf(' WARNING: infeasible solution (some links need more than 200 Gbps)\n');
     end
 end
