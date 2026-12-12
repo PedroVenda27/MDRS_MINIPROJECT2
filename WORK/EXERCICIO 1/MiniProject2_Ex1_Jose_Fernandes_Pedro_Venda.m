@@ -4,34 +4,34 @@ clear; clc;
 load('../InputDataProject2.mat')        % Nodes, Links, L, T1, T2
 nNodes= size(Nodes,1);
 nLinks= size(Links,1);
-nT1= size(T1,1);                     % flows of Service 1
-nT2= size(T2,1);                     % flows of Service 2
+nT1= size(T1,1);                     % Flows Service 1
+nT2= size(T2,1);                     % Flows Service 2
 T= [T1; T2];                         
 nFlows= nT1 + nT2;
-lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % length of each link (Km)
+lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % Length of each link (Km)
 
-% availability of each link (Vasseur model, MTTR = 12 h, CC = 220 Km)
+% Availability of each link. Using Vasseur model
 MTTR= 12;
 CC= 220;
 MTBF= (CC*365*24)./L;
 A= MTBF./(MTBF + MTTR);
 A(isnan(A))= 1;
-costA= -log(A);                      % "length" used to get the most available paths
+costA= -log(A);                       
 
 
 %% Paths of the solution
-% sP{1,f}{1} - path (Service 1) or service path (Service 2) of flow f
-% sP{2,f}{1} - backup path (empty for Service 1 flows)
+% sP{1,f}{1} - Normal Path (Service 1); Service Path (Service 2) 
+% sP{2,f}{1} - Backup Path (Service 2) 
 sP= cell(2,nFlows);
 
-% Service 1: most available path = shortest path with cost -log(A)
+% Service 1 - Most available path / Shortest path
 for f= 1:nT1
     [path,~]= kShortestPath(costA,T(f,1),T(f,2),1);
     sP{1,f}= path;
     sP{2,f}= [];
 end
 
-% Service 2: pair of disjoint paths with the highest availability 1-(1-a1)(1-a2)
+% Service 2: pair of disjoint / Highest availability 
 % (all pairs are computed and the best one is selected)
 for f= nT1+1:nFlows
     [firstPaths,secondPaths,~]= kShortestPathPairs(costA,T(f,1),T(f,2),inf);
@@ -45,17 +45,17 @@ for f= nT1+1:nFlows
             best= i;
         end
     end
-    sP{1,f}= firstPaths(best);       % the most available path of the pair is the service path
+    sP{1,f}= firstPaths(best);       
     sP{2,f}= secondPaths(best);
     fprintf("Path pair of flow %d computed\n", f-nT1);
 end
 
-sol= ones(1,nFlows);                 % each flow uses its only stored path (pair)
+sol= ones(1,nFlows);                
 R= calcSolution(nNodes,Links,L,A,T,sP,sol,nT1);
 
 
 %% 1.a
-% average availability of each service
+% Average availability of each service
 fprintf("\n1.a\n");
 for f= 1:nFlows
     if f <= nT1
@@ -70,7 +70,7 @@ fprintf("Avg. availability Service 2 = %.7f\n", R.availS2);
 
 
 %% 1.b
-% required capacity in each direction of each link (calcLinkBand1to1)
+% Required capacity in each direction of each link (calcLinkBand1to1)
 fprintf("\n1.b\n");
 for i= 1:nLinks
     fprintf("{%2d-%2d}: %6.1f %6.1f Gbps", Links(i,1), Links(i,2), R.Cap(i,3), R.Cap(i,4));
@@ -87,7 +87,7 @@ fprintf("\nInvestment cost = %.1f\n", R.invest);
 
 
 %% 1.c
-% link loads without failures
+% Link loads without failures
 fprintf("\n1.c\n");
 for i= 1:nLinks
     fprintf("{%2d-%2d}: %6.1f %6.1f Gbps\n", Links(i,1), Links(i,2), R.Loads(i,3), R.Loads(i,4));
@@ -97,7 +97,7 @@ fprintf("Avg. link load  = %.2f Gbps\n", R.avgLoad);
 
 
 %% 1.d
-% energy consumption and links in sleeping mode
+% Calculate Energy Consumption and identify Sleeping Mode Links 
 fprintf("\n1.d\n");
 fprintf("Energy consumption = %.1f\n", R.energy);
 fprintf("Links in sleeping mode (%d):", numel(R.sleeping));
@@ -136,10 +136,13 @@ title('1.c - Link loads without failures');
 
 %% ============================================================
 % FUNCTIONS
+% Our functions:          evalNetwork, calcSolution, pathAvail
+% Professor's functions:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 % ============================================================
 
-%% Solution evaluation functions
+%% OUR FUNCTIONS - Solution evaluation
 
+% >>> OUR FUNCTION
 function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
 % Evaluates the energy and the investment cost of a solution
 % INPUT:
@@ -175,6 +178,7 @@ function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,
     energy= sum(eOn(active)) + 4*sum(~active);
 end
 
+% >>> OUR FUNCTION
 function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
 % Computes all the requested results of a solution
 % INPUT:
@@ -212,12 +216,14 @@ function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
     R.availS2= mean(R.avail(nT1+1:end));
 end
 
+% >>> OUR FUNCTION
 function a= pathAvail(A,path)
     a= prod(A(sub2ind(size(A),path(1:end-1),path(2:end))));
 end
 
-%% Functions provided by the professor (copied without changes)
+%% PROFESSOR'S FUNCTIONS - from the MATLABcodes folder (copied without changes)
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/calcLinkBand1to1.m)
 function Loads= calcLinkBand1to1(nNodes,Links,T,sP,Solution)
     nFlows= size(T,1);
     nLinks= size(Links,1);
@@ -262,6 +268,7 @@ function Loads= calcLinkBand1to1(nNodes,Links,T,sP,Solution)
     end
 end
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/calcLinkLoads.m)
 function Loads= calcLinkLoads(nNodes,Links,T,sP,Solution)
 % Loads= calcLinkLoads(nNodes,Links,T,sP,Solution)
 % INPUT:
@@ -293,6 +300,7 @@ function Loads= calcLinkLoads(nNodes,Links,T,sP,Solution)
     end
 end
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/kShortestPath.m)
 function [shortestPaths, totalCosts] = kShortestPath(netCostMatrix, source, destination, k_paths)
 % [shortestPaths, totalCosts] = kShortestPath(costMatrix, Source, Destination, k_paths) 
 % 
@@ -440,6 +448,7 @@ end
 end
 %--------------------------------------------------------
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/kShortestPathPairs.m)
 function [firstPaths,secondPaths,totalPairCosts] = kShortestPathPairs(costMatrix,source,destination,k_pairs)
 % [firstPaths,secondPaths,pairCosts] = kShortestPathPairs(costMatrix,Source,Destination,k_pairs)
 %
@@ -508,6 +517,7 @@ function [firstPaths,secondPaths,totalPairCosts] = kShortestPathPairs(costMatrix
     end
 end
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/kShortestPath.m (local function))
 function [shortestPath, totalCost] = dijkstra(netCostMatrix, s, d)
 %==============================================================
 % shortestPath: the list of nodes in the shortestPath from source to destination;

@@ -90,10 +90,13 @@ sgtitle('Task 3 - Minimization of investment cost');
 
 %% ============================================================
 % FUNCTIONS
+% Our functions:          MultiStartHC_Invest, GreedyRandomized, HillClimbing, Objective, evalNetwork, calcSolution, pathAvail, printSolution
+% Professor's functions:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 % ============================================================
 
-%% Algorithm (Multi Start Hill Climbing)
+%% OUR FUNCTIONS - Algorithm (Multi Start Hill Climbing)
 
+% >>> OUR FUNCTION
 function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)
 % Multi Start Hill Climbing with initial Greedy Randomized solutions
 % Objective: minimize the investment cost (upgrades to 200 Gbps)
@@ -134,6 +137,7 @@ function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,
     end
 end
 
+% >>> OUR FUNCTION
 function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
 % 1st alternative: random order of the flows and, for each flow, the candidate
 % with the lowest investment cost together with the flows already routed
@@ -155,6 +159,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
     obj= Objective(nNodes,Links,lenLinks,T,sP,sol);
 end
 
+% >>> OUR FUNCTION
 function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit)
 % best neighbour variant: neighbours = solutions that change the candidate of a single flow
     nFlows= size(T,1);
@@ -184,6 +189,7 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
     end
 end
 
+% >>> OUR FUNCTION
 function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
 % investment cost of the solution; infinite if any link needs more than 200 Gbps
     [~,invest,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
@@ -194,8 +200,9 @@ function v= Objective(nNodes,Links,lenLinks,T,sP,sol)
     end
 end
 
-%% Solution evaluation functions
+%% OUR FUNCTIONS - Solution evaluation
 
+% >>> OUR FUNCTION
 function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
 % Evaluates the energy and the investment cost of a solution
 % INPUT:
@@ -231,6 +238,7 @@ function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,
     energy= sum(eOn(active)) + 4*sum(~active);
 end
 
+% >>> OUR FUNCTION
 function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
 % Computes all the requested results of a solution
 % INPUT:
@@ -268,10 +276,12 @@ function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
     R.availS2= mean(R.avail(nT1+1:end));
 end
 
+% >>> OUR FUNCTION
 function a= pathAvail(A,path)
     a= prod(A(sub2ind(size(A),path(1:end-1),path(2:end))));
 end
 
+% >>> OUR FUNCTION
 function printSolution(R,Links)
 % Prints the results of a solution (computed by calcSolution)
     fprintf(' Avg. availability Service 1 = %.7f\n', R.availS1);
@@ -290,8 +300,9 @@ function printSolution(R,Links)
     end
 end
 
-%% Functions provided by the professor (copied without changes)
+%% PROFESSOR'S FUNCTIONS - from the MATLABcodes folder (copied without changes)
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/calcLinkBand1to1.m)
 function Loads= calcLinkBand1to1(nNodes,Links,T,sP,Solution)
     nFlows= size(T,1);
     nLinks= size(Links,1);
@@ -336,6 +347,7 @@ function Loads= calcLinkBand1to1(nNodes,Links,T,sP,Solution)
     end
 end
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/calcLinkLoads.m)
 function Loads= calcLinkLoads(nNodes,Links,T,sP,Solution)
 % Loads= calcLinkLoads(nNodes,Links,T,sP,Solution)
 % INPUT:
@@ -367,6 +379,7 @@ function Loads= calcLinkLoads(nNodes,Links,T,sP,Solution)
     end
 end
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/kShortestPath.m)
 function [shortestPaths, totalCosts] = kShortestPath(netCostMatrix, source, destination, k_paths)
 % [shortestPaths, totalCosts] = kShortestPath(costMatrix, Source, Destination, k_paths) 
 % 
@@ -514,6 +527,7 @@ end
 end
 %--------------------------------------------------------
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/kShortestPathPairs.m)
 function [firstPaths,secondPaths,totalPairCosts] = kShortestPathPairs(costMatrix,source,destination,k_pairs)
 % [firstPaths,secondPaths,pairCosts] = kShortestPathPairs(costMatrix,Source,Destination,k_pairs)
 %
@@ -582,6 +596,7 @@ function [firstPaths,secondPaths,totalPairCosts] = kShortestPathPairs(costMatrix
     end
 end
 
+% >>> PROFESSOR'S FUNCTION (MATLABcodes/kShortestPath.m (local function))
 function [shortestPath, totalCost] = dijkstra(netCostMatrix, s, d)
 %==============================================================
 % shortestPath: the list of nodes in the shortestPath from source to destination;

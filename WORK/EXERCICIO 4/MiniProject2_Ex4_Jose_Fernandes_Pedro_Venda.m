@@ -62,10 +62,13 @@ sgtitle('Task 4 - Availability vs energy vs investment');
 
 %% ============================================================
 % FUNCTIONS
+% Our functions:          printSolution
+% Professor's functions:  -
 % ============================================================
 
-%% Solution evaluation functions
+%% OUR FUNCTIONS - Solution evaluation
 
+% >>> OUR FUNCTION
 function printSolution(R,Links)
 % Prints the results of a solution (computed by calcSolution)
     fprintf(' Avg. availability Service 1 = %.7f\n', R.availS1);
