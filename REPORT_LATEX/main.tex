@@ -654,13 +654,11 @@ Assim, cada solução do algoritmo é avaliada da mesma forma que a solução da
 
 \subsection{2.b -- Resultados com $k = 6$ (60 s)}
 
-Código usado:
+Nesta alínea corremos o algoritmo da 2.a durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2:
 
 \begin{lstlisting}
 R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 \end{lstlisting}
-
-\textbf{Como funciona:} o algoritmo corre durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2.
 
 \textbf{Resultado da melhor solução:}
 \begin{itemize}
@@ -674,14 +672,12 @@ R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
 \subsection{2.c -- Resultados com $k = 12$ e $k = 20$ (60 s)}
 
-Código usado:
+Nesta alínea corremos o mesmo algoritmo durante 60 s, primeiro com $k = 12$ e depois com $k = 20$ candidatos para cada fluxo:
 
 \begin{lstlisting}
 R12= runCase(12,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 R20= runCase(20,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 \end{lstlisting}
-
-\textbf{Como funciona:} repetimos a 2.b com $k = 12$ e $k = 20$ candidatos para cada fluxo.
 
 \textbf{Resultado da melhor solução com $k = 12$:}
 \begin{itemize}
