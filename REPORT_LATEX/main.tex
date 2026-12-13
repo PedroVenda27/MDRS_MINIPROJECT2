@@ -146,8 +146,8 @@ O trabalho está dividido em quatro Tasks:
 \begin{itemize}
   \item \textbf{Task 1 -- Máxima disponibilidade:} cada fluxo usa o caminho (ou par de caminhos) mais disponível;
   \item \textbf{Task 2 -- Mínima energia:} algoritmo Multi Start Hill Climbing que minimiza o consumo de energia da rede;
-  \item \textbf{Task 3 -- Mínimo investimento:} o mesmo algoritmo, mas a minimizar o custo de investimento;
-  \item \textbf{Task 4 -- Comparação:} comparação das três soluções.
+  \item \textbf{Task 3 -- Mínimo investimento:} o mesmo algoritmo da Task 2, mas a minimizar o custo de investimento;
+  \item \textbf{Task 4 -- Comparação:} comparação das soluções das três Tasks anteriores.
 \end{itemize}
 
 \subsection{Parâmetros da rede}
@@ -155,7 +155,6 @@ O trabalho está dividido em quatro Tasks:
 \begin{itemize}
   \item \textbf{Capacidade e investimento:} todas as ligações têm 100 Gbps e podem passar a 200 Gbps com um custo de $500 + 0{,}5\,\ell$, em que $\ell$ é o comprimento da ligação em Km.
   \item \textbf{Energia:} uma ligação encontra-se a dormir (\emph{sleeping mode}) se não pertencer a nenhum caminho do Serviço 1 nem a nenhum caminho de serviço do Serviço 2, ou seja, só pode fazer parte de caminhos de proteção do Serviço 2. Em operação, consome $14 + 0{,}1\,\ell$ se tiver 100 Gbps ou $20 + 0{,}2\,\ell$ se tiver 200 Gbps; a dormir, consome 4, qualquer que seja a sua capacidade.
-  \item \textbf{Unidades:} o enunciado não indica unidades para o consumo de energia nem para o custo de investimento, por isso estes valores são apresentados sem unidades.
 \end{itemize}
 
 A disponibilidade das ligações segue o modelo de Vasseur, com MTTR = 12 h e CC = 220 Km:
@@ -171,7 +170,9 @@ A disponibilidade de um caminho é o produto das disponibilidades das suas liga�
 
 \subsection{Organização do código}
 
-Cada Task tem um script (\code{MiniProject2\_ExN\_Jose\_Fernandes\_Pedro\_Venda.m}) que contém, no fim do ficheiro, todas as funções de que precisa. Isto inclui as funções fornecidas pelo docente \code{calcLinkBand1to1}, \code{calcLinkLoads}, \code{kShortestPath} e \code{kShortestPathPairs}, cujo uso é obrigatório segundo o enunciado. Assim, cada script corre sozinho, sem depender de outros ficheiros, e no início das funções indicamos quais foram criadas por nós e quais vêm dos ficheiros do docente.
+Tal como no Mini-Projeto 1, cada Task tem um script (\code{MiniProject2\_ExN\_Jose\_Fernandes\_Pedro\_Venda.m}) que contém, no fim do ficheiro, todas as funções de que precisa. Isto inclui tanto as funções que criámos para cada Task como as que nos foram fornecidas no E-Learning, na pasta \code{MATLABcodes}.
+
+Assim, cada script corre sozinho, sem depender de outros ficheiros, e no início das funções indicamos quais foram criadas por nós e quais vêm da pasta \code{MATLABcodes}.
 
 % ============================================================
 % 2. TASK 1
@@ -179,15 +180,11 @@ Cada Task tem um script (\code{MiniProject2\_ExN\_Jose\_Fernandes\_Pedro\_Venda.
 \newpage
 \section{Task 1 -- Solução de máxima disponibilidade}
 
-Nesta Task cada fluxo do Serviço 1 usa o caminho mais disponível e cada fluxo do Serviço 2 usa o par de caminhos mais disponível.
+Nesta Task o objetivo é que cada fluxo utilize o caminho mais disponível: cada fluxo do Serviço 1 usa o caminho com maior disponibilidade e cada fluxo do Serviço 2 usa o par de caminhos com maior disponibilidade.
 
-\textbf{Como escolhemos os caminhos:}
-\begin{itemize}
-  \item \textbf{Serviço 1:} usámos o \code{kShortestPath} com o custo $-\log(A)$ em cada ligação. Como $-\log(a_1 a_2 \cdots) = -\log a_1 - \log a_2 - \cdots$, o caminho mais curto com este custo é o que tem o maior produto de disponibilidades, ou seja, o mais disponível.
-  \item \textbf{Serviço 2:} a disponibilidade de um par não é uma soma de custos, por isso não basta pedir o par mais curto. Calculámos todos os pares disjuntos com o \code{kShortestPathPairs} e escolhemos o de maior $1-(1-a_1)(1-a_2)$. O caminho mais disponível do par fica como caminho de serviço e o outro como caminho de proteção.
-\end{itemize}
+Nas alíneas 1.a a 1.d explicamos o código usado em cada cálculo e indicamos os valores obtidos. As tabelas completas e a análise dos resultados estão na 1.e.
 
-Código da escolha dos caminhos:
+\textbf{Escolha dos caminhos:}
 
 \begin{lstlisting}
 costA= -log(A);                  % cost of each link
@@ -211,11 +208,15 @@ for f= nT1+1:nFlows
     sP{1,f}= firstPaths(best);   % service path
     sP{2,f}= secondPaths(best);  % protection path
 end
+sol= ones(1,nFlows);
+R= calcSolution(nNodes,Links,L,A,T,sP,sol,nT1);
 \end{lstlisting}
+
+\textbf{Como funciona:} para o Serviço 1 usamos o custo $-\log(A)$ em cada ligação. Como o logaritmo transforma o produto das disponibilidades numa soma, o caminho mais curto com este custo, dado pelo \code{kShortestPath}, é o caminho mais disponível. Para o Serviço 2 isto já não chega, porque a disponibilidade de um par, $1-(1-a_1)(1-a_2)$, não é uma soma de custos. Por isso pedimos ao \code{kShortestPathPairs} todos os pares disjuntos, calculamos a disponibilidade de cada um e ficamos com o melhor: o caminho mais disponível do par é o de serviço e o outro é o de proteção. No fim, como cada fluxo tem um só caminho (ou par), a solução é \code{sol = ones(1,nFlows)} e a função \code{calcSolution} calcula todos os resultados da 1.a à 1.d.
 
 \subsection{1.a -- Disponibilidade média de cada serviço}
 
-A disponibilidade de cada fluxo é calculada com o produto das disponibilidades das ligações do caminho (função \code{pathAvail}) e, no Serviço 2, com a fórmula do par de caminhos:
+Código usado (dentro da \code{calcSolution}):
 
 \begin{lstlisting}
 for f= 1:nFlows
@@ -229,26 +230,81 @@ for f= 1:nFlows
 end
 R.availS1= mean(R.avail(1:nT1));
 R.availS2= mean(R.avail(nT1+1:end));
+
+function a= pathAvail(A,path)
+    a= prod(A(sub2ind(size(A),path(1:end-1),path(2:end))));
+end
 \end{lstlisting}
 
-Na alínea a obtivemos os seguintes resultados:
+\textbf{Como funciona:} a função \code{pathAvail}, criada por nós, multiplica as disponibilidades das ligações de um caminho. No Serviço 1 a disponibilidade do fluxo é a do seu caminho; no Serviço 2 é a do par, $1-(1-a_1)(1-a_2)$, porque o fluxo só fica em baixo se os dois caminhos falharem. Como os fluxos do Serviço 1 vêm primeiro em \code{T}, a média de cada serviço é a média de cada uma das partes.
+
+\textbf{Resultado:} a disponibilidade média é de \textbf{0,9973600 no Serviço 1} e de \textbf{0,9999908 no Serviço 2} (caminhos e disponibilidade de cada fluxo na Tabela~\ref{tab:fluxos1}).
+
+\subsection{1.b -- Capacidade necessária e investimento}
+
+Código usado (dentro da \code{evalNetwork}):
+
+\begin{lstlisting}
+Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
+reqCap= max(Cap(:,3:4),[],2);              % highest of the 2 directions
+feasible= all(reqCap <= 200);
+upgraded= reqCap > 100;                    % links upgraded to 200 Gbps
+invest= sum(500 + 0.5*lenLinks(upgraded));
+\end{lstlisting}
+
+\textbf{Como funciona:} o \code{calcLinkBand1to1} recebe os dois serviços numa só lista de fluxos (\code{T = [T1; T2]}), com os caminhos de proteção do Serviço 2 (no Serviço 1 o \code{sP\{2,f\}} está vazio). Para cada ligação, devolve a capacidade necessária em cada sentido no pior caso de falha de uma ligação. Ficamos com o sentido mais carregado: se passar dos 100 Gbps a ligação precisa de upgrade, e se passar dos 200 Gbps a solução é inválida (\code{feasible}, usado nas Tasks 2 e 3). O investimento é a soma de $500 + 0{,}5\,\ell$ das ligações com upgrade.
+
+\textbf{Resultado:} \textbf{4 ligações com upgrade}: \{1-5\} (583,5), \{6-8\} (581,5), \{11-13\} (574,5) e \{13-16\} (571,5), com um \textbf{custo de investimento de 2311,0}. A capacidade necessária em cada sentido de cada ligação está na Tabela~\ref{tab:links1}.
+
+\subsection{1.c -- Cargas das ligações sem falhas}
+
+Código usado (dentro da \code{evalNetwork} e da \code{calcSolution}):
+
+\begin{lstlisting}
+Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
+worstLoad= max(max(Loads(:,3:4)));         % worst load (both directions)
+avgLoad= mean(mean(Loads(:,3:4)));         % average load (both directions)
+\end{lstlisting}
+
+\textbf{Como funciona:} sem falhas, só os caminhos do Serviço 1 e os caminhos de serviço do Serviço 2 transportam tráfego. Por isso passamos ao \code{calcLinkLoads} só a primeira linha de \code{sP} (\code{sP(1,:)}), sem os caminhos de proteção. A pior carga é o maior valor entre todas as ligações e os dois sentidos, e a carga média é a média de todos esses valores.
+
+\textbf{Resultado:} \textbf{pior carga de 87,60 Gbps} e \textbf{carga média de 35,26 Gbps}. A carga de cada ligação está na Tabela~\ref{tab:links1}.
+
+\subsection{1.d -- Consumo de energia}
+
+Código usado (dentro da \code{evalNetwork}):
+
+\begin{lstlisting}
+active= any(Loads(:,3:4) > 0, 2);          % links in operation
+eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
+energy= sum(eOn(active)) + 4*sum(~active); % sleeping mode: 4
+\end{lstlisting}
+
+\textbf{Como funciona:} uma ligação está em operação se tiver carga sem falhas (1.c) em algum dos sentidos; caso contrário está a dormir. Cada ligação em operação consome $14 + 0{,}1\,\ell$, ou $20 + 0{,}2\,\ell$ se tiver upgrade (1.b), e cada ligação a dormir consome 4. A energia total é a soma de tudo.
+
+\textbf{Resultado:} \textbf{consumo de energia de 722,6}, com \textbf{7 ligações a dormir}: \{2-4\} \{2-5\} \{3-8\} \{4-9\} \{11-12\} \{12-13\} \{13-14\}.
+
+\subsection{1.e -- Caracterização da solução}
 
 \begin{table}[H]
 \centering
-\caption{Disponibilidade média de cada serviço (Task 1).}
+\caption{Resumo da solução da Task 1.}
 \begin{tabular}{lc}
 \toprule
-Serviço & Disponibilidade média \\
+Parâmetro & Valor \\
 \midrule
-Serviço 1 & 0,9973600 \\
-Serviço 2 & 0,9999908 \\
+Disponibilidade média do Serviço 1 & 0,9973600 \\
+Disponibilidade média do Serviço 2 & 0,9999908 \\
+Custo de investimento & 2311,0 (4 ligações com upgrade) \\
+Pior carga / carga média & 87,60 / 35,26 Gbps \\
+Consumo de energia & 722,6 (7 ligações a dormir) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Caminhos e disponibilidade de cada fluxo.}
+\caption{Caminhos e disponibilidade de cada fluxo (no Serviço 2, caminho de serviço \,|\, caminho de proteção).}\label{tab:fluxos1}
 \footnotesize
 \begin{tabular}{ccll}
 \toprule
@@ -283,55 +339,6 @@ S2-10 & 10 $\rightarrow$ 16 & 0,9999918 & 10 11 13 16 \,|\, 10 9 11 12 14 16 \\
 \bottomrule
 \end{tabular}
 \end{table}
-No Serviço 2, o primeiro caminho é o de serviço e o segundo o de proteção.
-
-\textbf{Justificações e Conclusões:}
-\begin{itemize}
-  \item \textbf{O Serviço 2 é muito mais disponível do que o Serviço 1:} cada fluxo do Serviço 2 tem dois caminhos disjuntos, por isso só fica em baixo se os dois falharem ao mesmo tempo. Por isso fica acima de 0,99999, enquanto o Serviço 1 fica em cerca de 0,9974.
-  \item \textbf{Os caminhos mais longos são os menos disponíveis:} no Serviço 1, o fluxo S1-5 (1 $\rightarrow$ 16), com 5 ligações, tem a menor disponibilidade (0,9955846), e o S1-13 (10 $\rightarrow$ 15), com 2 ligações, tem a maior (0,9987931). No modelo de Vasseur, ligações mais compridas têm menor disponibilidade.
-\end{itemize}
-
-\subsection{1.b -- Capacidade necessária e investimento}
-
-Para calcular a capacidade necessária em cada sentido de cada ligação usámos o \code{calcLinkBand1to1}, juntando os dois serviços numa só lista de fluxos (\code{T = [T1; T2]}). Os fluxos do Serviço 1 não têm caminho de proteção (\code{sP\{2,f\}} vazio) e os do Serviço 2 têm. A função considera todas as falhas de uma só ligação e devolve, para cada ligação, a carga do pior caso.
-
-\textbf{Decisões tomadas:}
-\begin{itemize}
-  \item \textbf{Upgrade:} uma ligação precisa de upgrade se a capacidade necessária, no sentido mais carregado, passar os 100 Gbps.
-  \item \textbf{Solução inválida:} se alguma ligação precisar de mais de 200 Gbps, nem com upgrade a solução funciona. Guardamos isso na variável \code{feasible}, que é usada nas Tasks 2 e 3.
-\end{itemize}
-
-Código da secção 1.b:
-
-\begin{lstlisting}
-Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
-reqCap= max(Cap(:,3:4),[],2);              % highest of the 2 directions
-feasible= all(reqCap <= 200);
-upgraded= reqCap > 100;                    % links upgraded to 200 Gbps
-invest= sum(500 + 0.5*lenLinks(upgraded));
-\end{lstlisting}
-
-Na alínea b obtivemos \textbf{4 ligações com upgrade}: \{1-5\} (583,5), \{6-8\} (581,5), \{11-13\} (574,5) e \{13-16\} (571,5), com um \textbf{custo de investimento de 2311,0}. A capacidade de cada ligação está na Tabela~\ref{tab:links1}.
-
-\textbf{Justificações e Conclusões:}
-\begin{itemize}
-  \item \textbf{As ligações com upgrade estão no centro da rede:} os caminhos mais disponíveis são os mais curtos, e vários fluxos passam pelas mesmas ligações. Quando uma delas falha, os caminhos de proteção do Serviço 2 desviam ainda mais tráfego para estas ligações.
-  \item \textbf{A solução é válida:} a maior capacidade necessária é 116,6 Gbps (\{13-16\}), abaixo dos 200 Gbps.
-\end{itemize}
-
-\subsection{1.c -- Cargas das ligações}
-
-Sem falhas, só os caminhos do Serviço 1 e os caminhos de serviço do Serviço 2 transportam tráfego. Por isso, usámos o \code{calcLinkLoads} só com a primeira linha de \code{sP} (\code{sP(1,:)}), sem os caminhos de proteção.
-
-Código da secção 1.c:
-
-\begin{lstlisting}
-Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
-worstLoad= max(max(Loads(:,3:4)));         % worst load (both directions)
-avgLoad= mean(mean(Loads(:,3:4)));         % average load (both directions)
-\end{lstlisting}
-
-Na alínea c obtivemos uma \textbf{pior carga de 87,60 Gbps} e uma \textbf{carga média de 35,26 Gbps}.
 
 \begin{longtable}{lccl}
 \caption{Capacidade necessária (1.b) e carga sem falhas (1.c) de cada ligação, nos dois sentidos (Gbps).}\label{tab:links1}\\
@@ -377,39 +384,14 @@ Ligação & Capacidade necessária & Carga sem falhas & Estado \\
 
 \textbf{Justificações e Conclusões:}
 \begin{itemize}
-  \item \textbf{A capacidade necessária é sempre maior ou igual à carga sem falhas:} a capacidade da 1.b tem de suportar o pior caso de falha, em que o tráfego dos caminhos de serviço afetados passa para os caminhos de proteção.
-  \item \textbf{Sem falhas nenhuma ligação passa dos 100 Gbps:} as 4 ligações só precisam de upgrade por causa das falhas.
-  \item \textbf{Há ligações com capacidade mas sem carga:} por exemplo, a \{2-4\} e a \{3-8\} só fazem parte de caminhos de proteção. Sem falhas não transportam nada, e por isso podem ficar a dormir (1.d).
-\end{itemize}
-
-\subsection{1.d -- Consumo de energia}
-
-Uma ligação está em operação se tiver carga sem falhas em algum dos sentidos (1.c); caso contrário está a dormir. A capacidade de cada ligação (100 ou 200 Gbps) vem da 1.b.
-
-Código da secção 1.d:
-
-\begin{lstlisting}
-active= any(Loads(:,3:4) > 0, 2);          % links in operation
-eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
-energy= sum(eOn(active)) + 4*sum(~active); % sleeping mode: 4
-\end{lstlisting}
-
-Na alínea d obtivemos um \textbf{consumo de energia de 722,6}, com \textbf{7 ligações a dormir}: \{2-4\} \{2-5\} \{3-8\} \{4-9\} \{11-12\} \{12-13\} \{13-14\}.
-
-\textbf{Justificações e Conclusões:}
-\begin{itemize}
-  \item \textbf{Só 7 das 29 ligações ficam a dormir:} os caminhos foram escolhidos a pensar na disponibilidade e não na energia, por isso o tráfego está espalhado por quase toda a rede.
-  \item \textbf{Os upgrades também aumentam a energia:} as 4 ligações de 200 Gbps consomem $20 + 0{,}2\,\ell$ em vez de $14 + 0{,}1\,\ell$.
-\end{itemize}
-
-\subsection{1.e -- Caracterização da solução}
-
-\begin{itemize}
-  \item \textbf{Disponibilidade:} é a solução com a maior disponibilidade possível nos dois serviços (0,9973600 e 0,9999908), porque cada fluxo usa o seu caminho ou par de caminhos mais disponível.
-  \item \textbf{Investimento:} os caminhos mais disponíveis são os mais curtos e concentram-se no centro da rede. Com as falhas, 4 ligações passam dos 100 Gbps, o que dá um investimento de 2311,0.
-  \item \textbf{Cargas:} sem falhas a pior carga é de 87,60 Gbps e a média de 35,26 Gbps, por isso a rede tem folga quando todas as ligações funcionam.
-  \item \textbf{Energia:} como o tráfego está espalhado, só 7 ligações ficam a dormir e o consumo é de 722,6.
-  \item \textbf{Conclusão:} esta solução é a melhor para a disponibilidade, mas não foi pensada para a energia nem para o investimento. Nas Tasks 2 e 3 vamos ver quanto se ganha nestes dois parâmetros e quanta disponibilidade se perde.
+  \item \textbf{O Serviço 2 é muito mais disponível do que o Serviço 1:} cada fluxo do Serviço 2 tem dois caminhos disjuntos e só fica em baixo se os dois falharem ao mesmo tempo. Por isso a disponibilidade do Serviço 2 fica acima de 0,99999, enquanto a do Serviço 1 fica em cerca de 0,9974.
+  \item \textbf{Os caminhos mais longos são os menos disponíveis:} no Serviço 1, o fluxo S1-5 (1 $\rightarrow$ 16), com 5 ligações, tem a menor disponibilidade (0,9955846), e o S1-13 (10 $\rightarrow$ 15), com 2 ligações, tem a maior (0,9987931). No modelo de Vasseur, quanto mais comprida é uma ligação, menor é a sua disponibilidade.
+  \item \textbf{As ligações com upgrade estão no centro da rede:} os caminhos mais disponíveis são os mais curtos, e vários fluxos passam pelas mesmas ligações. Quando uma delas falha, os caminhos de proteção do Serviço 2 desviam ainda mais tráfego para estas ligações. A solução é válida: a maior capacidade necessária é de 116,6 Gbps (\{13-16\}), abaixo dos 200 Gbps.
+  \item \textbf{A capacidade necessária é sempre maior ou igual à carga sem falhas:} a capacidade tem de suportar o pior caso de falha, em que o tráfego dos caminhos de serviço afetados passa para os caminhos de proteção.
+  \item \textbf{Sem falhas, nenhuma ligação passa dos 100 Gbps} (pior carga de 87,60 Gbps): as 4 ligações só precisam de upgrade por causa das falhas, e a rede tem folga quando todas as ligações funcionam.
+  \item \textbf{Há ligações com capacidade mas sem carga:} por exemplo, a \{2-4\} e a \{3-8\} só fazem parte de caminhos de proteção. Sem falhas não transportam nada e por isso ficam a dormir.
+  \item \textbf{Só 7 das 29 ligações ficam a dormir:} os caminhos foram escolhidos a pensar na disponibilidade e não na energia, por isso o tráfego está espalhado por quase toda a rede. Os upgrades também aumentam a energia, porque as 4 ligações de 200 Gbps consomem $20 + 0{,}2\,\ell$ em vez de $14 + 0{,}1\,\ell$.
+  \item \textbf{Conclusão:} esta é a solução com a maior disponibilidade possível nos dois serviços, mas não foi pensada para a energia nem para o investimento. Nas Tasks 2 e 3 vamos ver quanto se ganha nestes dois parâmetros e quanta disponibilidade se perde.
 \end{itemize}
 
 % ============================================================
@@ -594,14 +576,6 @@ $k$ & Upgrade & A dormir \\
 \end{tabularx}
 \end{table}
 
-
-\textbf{Justificações e Conclusões:}
-\begin{itemize}
-  \item \textbf{Muito menos energia do que a Task 1:} 519,8 contra 722,6, porque o algoritmo concentra o tráfego e põe 14 ligações a dormir (7 na Task 1).
-  \item \textbf{Mais carga e mais upgrades:} ao concentrar o tráfego, a pior carga sobe para 134,30 Gbps e 3 ligações precisam de upgrade (investimento de 1736,5).
-  \item \textbf{A melhor solução apareceu cedo (6,91 s):} com $k = 6$ cada execução é rápida (86 execuções em 60 s), por isso o algoritmo explora muitas soluções iniciais.
-\end{itemize}
-
 \subsection{2.c -- Resultados com $k = 12$ e $k = 20$ (60 s)}
 
 Repetimos a 2.b com $k = 12$ e $k = 20$ candidatos para cada fluxo. Na alínea c obtivemos os seguintes resultados para as melhores soluções:
@@ -641,17 +615,9 @@ $k$ & Upgrade & A dormir \\
 \end{tabularx}
 \end{table}
 
-
-\textbf{Justificações e Conclusões (comparação com a 2.b):}
-\begin{itemize}
-  \item \textbf{$k = 12$ deu a menor energia (517,5)} e pôs 16 ligações a dormir; $k = 20$ pôs 17 a dormir mas gastou mais (524,6), porque precisou de 7 upgrades.
-  \item \textbf{Com mais candidatos há menos execuções} (36 e 23, contra 86 com $k = 6$) e a melhor solução só aparece perto do fim (50,30 s e 46,16 s).
-  \item \textbf{O investimento e a pior carga sobem com $k$}, porque o tráfego fica mais concentrado. A análise completa está na 2.d.
-\end{itemize}
-
 \subsection{2.d -- Impacto do número de candidatos}
 
-O número de candidatos $k$ muda duas coisas ao mesmo tempo: o tamanho do espaço de soluções e o tempo que o algoritmo gasta em cada iteração.
+Nesta alínea analisamos os resultados da 2.b e da 2.c em conjunto. O número de candidatos $k$ muda duas coisas ao mesmo tempo: o tamanho do espaço de soluções e o tempo que o algoritmo gasta em cada iteração.
 
 \begin{table}[H]
 \centering
@@ -766,14 +732,6 @@ $k$ & Upgrade & A dormir \\
 \end{tabularx}
 \end{table}
 
-
-\textbf{Justificações e Conclusões:}
-\begin{itemize}
-  \item \textbf{Só 1 upgrade:} a ligação \{14-16\}, com um investimento de 557,0, cerca de 4 vezes menos do que a Task 1 (2311,0).
-  \item \textbf{Tráfego espalhado:} para nenhuma outra ligação passar dos 100 Gbps, o algoritmo usa quase todas as ligações. Por isso a pior carga é baixa (78,70 Gbps), mas só 3 ligações ficam a dormir e a energia sobe para 737,5.
-  \item \textbf{Melhor solução muito cedo (3,98 s):} o algoritmo chega depressa ao melhor valor e as restantes execuções não o melhoram.
-\end{itemize}
-
 \subsection{3.c -- Resultados com $k = 12$ e $k = 20$ (60 s)}
 
 Repetimos a 3.b com $k = 12$ e $k = 20$ candidatos para cada fluxo. Na alínea c obtivemos os seguintes resultados para as melhores soluções:
@@ -813,14 +771,9 @@ $k$ & Upgrade & A dormir \\
 \end{tabularx}
 \end{table}
 
-
-\textbf{Justificações e Conclusões (comparação com a 3.b):}
-\begin{itemize}
-  \item \textbf{O resultado é o mesmo da 3.b:} investimento de 557,0, com upgrade só na \{14-16\}, e as mesmas 3 ligações a dormir.
-  \item \textbf{Só muda o número de execuções} (33 e 18, contra 75 com $k = 6$), porque cada uma demora mais. A melhor solução continua a aparecer em poucos segundos (2,35 s e 4,43 s).
-\end{itemize}
-
 \subsection{3.d -- Impacto do número de candidatos}
+
+Nesta alínea analisamos os resultados da 3.b e da 3.c em conjunto.
 
 \begin{figure}[H]
 \centering
