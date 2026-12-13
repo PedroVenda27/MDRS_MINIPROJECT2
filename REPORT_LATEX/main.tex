@@ -453,13 +453,13 @@ Ligação & Capacidade necessária & Carga sem falhas & Estado \\
 \newpage
 \section{Task 2 -- Minimizar o consumo de energia}
 
-Nesta Task o objetivo é encontrar a solução com o menor consumo de energia da rede. Para isso desenvolvemos um algoritmo Multi Start Hill Climbing com soluções iniciais Greedy Randomized, que corre durante um tempo limite (60 s).
-
-% Na 2.a explicamos o código do algoritmo, na 2.b e na 2.c indicamos os valores obtidos e na 2.d estão as tabelas completas e a análise dos resultados.
+Nesta Task o objetivo é encontrar a solução com o menor consumo de energia da rede. Para isso desenvolvemos a função \code{MultiStartHC\_Energy}, que implementa um algoritmo Multi Start Hill Climbing com soluções iniciais \code{GreedyRandomized} e corre durante um tempo limite de 60 s.
 
 \subsection{2.a -- Algoritmo Multi Start Hill Climbing}
 
-\textbf{Candidatos de cada fluxo:}
+Explicamos as funções pela ordem em que são usadas: primeiro calculamos os candidatos de cada fluxo; depois a \code{runCase} chama a \code{MultiStartHC\_Energy}, que cria soluções com o \code{GreedyRandomized} e as melhora com o \code{HillClimbing}; estas duas avaliam cada solução com a \code{solutionEnergy}, que por sua vez usa a \code{evalNetwork}.
+
+\textbf{1. Candidatos de cada fluxo:}
 
 \begin{lstlisting}
 kMax= max(kValues);              % kValues = [6 12 20]
@@ -484,51 +484,33 @@ Calculamos os 20 primeiros candidatos de cada fluxo uma só vez. Como os caminho
 
 Uma solução é um vetor \code{sol} com o índice do candidato escolhido para cada um dos 25 fluxos.
 
-\textbf{Função de avaliação (\code{solutionEnergy}):}
+\textbf{2. Execução de um valor de $k$ (\code{runCase}):}
 
 \begin{lstlisting}
-function v= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol)
-    [energy,~,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
-    if feasible
-        v= energy;
-    else
-        v= inf;                    % infeasible solution
+function R= runCase(k,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit)
+    nFlows= size(T,1);
+    sP= cell(2,nFlows);
+    nSP= zeros(1,nFlows);
+    for f= 1:nFlows
+        nSP(f)= min(k, length(allP{1,f}));
+        sP{1,f}= allP{1,f}(1:nSP(f));
+        if f > nT1
+            sP{2,f}= allP{2,f}(1:nSP(f));
+        end
     end
+    [bestSol,~,noCycles,bestTime]= MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit);
+    R= calcSolution(nNodes,Links,L,A,T,sP,bestSol,nT1);
+    ...
 end
 \end{lstlisting}
 
 \textbf{Como funciona:}
 
-Devolve a energia da solução, calculada pela \code{evalNetwork}.
+É a função chamada na 2.b e na 2.c, uma vez para cada valor de $k$.
 
-Se alguma ligação precisar de mais de 200 Gbps a solução é inválida e passa a valer infinito, para o algoritmo nunca a escolher.
+Começa por ficar só com os primeiros $k$ candidatos de cada fluxo (\code{sP}) e guarda quantos candidatos tem cada fluxo (\code{nSP}). Depois corre o algoritmo (\code{MultiStartHC\_Energy}) durante 60 s e, com a melhor solução encontrada, calcula os resultados pedidos com a \code{calcSolution}, a mesma função da Task 1.
 
-\textbf{Avaliação da rede (\code{evalNetwork}):}
-
-\begin{lstlisting}
-function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
-    % required capacity with 1:1 protection (worst single link failure)
-    Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
-    reqCap= max(Cap(:,3:4),[],2);
-    feasible= all(reqCap <= 200);
-    upgraded= reqCap > 100;
-    invest= sum(500 + 0.5*lenLinks(upgraded));
-    % loads without failures and links in operation
-    Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
-    active= any(Loads(:,3:4) > 0, 2);
-    % energy
-    eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
-    energy= sum(eOn(active)) + 4*sum(~active);
-end
-\end{lstlisting}
-
-\textbf{Como funciona:}
-
-Esta função junta numa só o código da 1.b, da 1.c e da 1.d: capacidade necessária e upgrades com o \code{calcLinkBand1to1}, investimento, cargas sem falhas com o \code{calcLinkLoads} e energia.
-
-Assim, cada solução do algoritmo é avaliada da mesma forma que a solução da Task 1.
-
-\textbf{Função principal (\code{MultiStartHC\_Energy}):}
+\textbf{3. Função principal (\code{MultiStartHC\_Energy}):}
 
 \begin{lstlisting}
 function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)
@@ -555,11 +537,11 @@ end
 
 \textbf{Como funciona:}
 
-Até acabar o tempo limite, o algoritmo cria uma solução inicial com o Greedy Randomized e melhora-a com o Hill Climbing (só se a solução inicial for válida).
+É o algoritmo Multi Start Hill Climbing. Até acabar o tempo limite, repete dois passos: cria uma solução inicial com o \code{GreedyRandomized} e melhora-a com o \code{HillClimbing} (só se a solução inicial for válida).
 
-Sempre que encontra uma solução melhor, guarda-a juntamente com o instante em que foi encontrada (\code{bestTime}). Conta também o número de execuções do Hill Climbing (\code{noCycles}), como pede o enunciado.
+Sempre que encontra uma solução melhor do que a melhor até ao momento, guarda-a juntamente com o instante em que foi encontrada (\code{bestTime}). Conta também o número de execuções do Hill Climbing (\code{noCycles}), como pede o enunciado.
 
-\textbf{Greedy Randomized:}
+\textbf{4. Solução inicial (\code{GreedyRandomized}):}
 
 \begin{lstlisting}
 function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
@@ -584,11 +566,11 @@ end
 
 \textbf{Como funciona:}
 
-Usámos a 1.ª alternativa das aulas: os fluxos são percorridos por uma ordem aleatória e, para cada um, escolhemos o candidato que dá menor energia juntamente com os fluxos já colocados.
+Usámos a 1.ª alternativa das aulas: os fluxos são percorridos por uma ordem aleatória (\code{randperm}) e, para cada um, experimentamos todos os candidatos e ficamos com o que dá menor energia juntamente com os fluxos já colocados.
 
 A aleatoriedade está na ordem dos fluxos, por isso cada execução começa numa solução diferente. Os fluxos que ainda não têm caminho ficam com índice 0 e são ignorados pelo \code{calcLinkBand1to1} e pelo \code{calcLinkLoads}.
 
-\textbf{Hill Climbing:}
+\textbf{5. Melhoria da solução (\code{HillClimbing}):}
 
 \begin{lstlisting}
 function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit)
@@ -626,31 +608,49 @@ Usámos a variante do melhor vizinho. Os vizinhos de uma solução são as solu�
 
 Em cada iteração avaliamos todos os vizinhos e passamos para o melhor. O algoritmo pára quando nenhum vizinho é melhor (ótimo local) ou quando acaba o tempo.
 
-\textbf{Execução de um valor de $k$ (\code{runCase}):}
+\textbf{6. Função de avaliação (\code{solutionEnergy}):}
 
 \begin{lstlisting}
-function R= runCase(k,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit)
-    nFlows= size(T,1);
-    sP= cell(2,nFlows);
-    nSP= zeros(1,nFlows);
-    for f= 1:nFlows
-        nSP(f)= min(k, length(allP{1,f}));
-        sP{1,f}= allP{1,f}(1:nSP(f));
-        if f > nT1
-            sP{2,f}= allP{2,f}(1:nSP(f));
-        end
+function v= solutionEnergy(nNodes,Links,lenLinks,T,sP,sol)
+    [energy,~,feasible]= evalNetwork(nNodes,Links,lenLinks,T,sP,sol);
+    if feasible
+        v= energy;
+    else
+        v= inf;                    % infeasible solution
     end
-    [bestSol,~,noCycles,bestTime]= MultiStartHC_Energy(nNodes,Links,lenLinks,T,sP,nSP,timeLimit);
-    R= calcSolution(nNodes,Links,L,A,T,sP,bestSol,nT1);
-    ...
 end
 \end{lstlisting}
 
 \textbf{Como funciona:}
 
-Fica só com os primeiros $k$ candidatos de cada fluxo, corre o algoritmo durante 60 s e calcula os resultados pedidos com a \code{calcSolution} (a mesma função da Task 1).
+É a função que o \code{GreedyRandomized} e o \code{HillClimbing} chamam para avaliar cada solução. Devolve a energia da solução, calculada pela \code{evalNetwork}.
 
-Assim, a 2.b e a 2.c são só chamadas a esta função com valores de $k$ diferentes.
+Se alguma ligação precisar de mais de 200 Gbps a solução é inválida e passa a valer infinito, para o algoritmo nunca a escolher.
+
+\textbf{7. Avaliação da rede (\code{evalNetwork}):}
+
+\begin{lstlisting}
+function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol)
+    % required capacity with 1:1 protection (worst single link failure)
+    Cap= calcLinkBand1to1(nNodes,Links,T,sP,sol);
+    reqCap= max(Cap(:,3:4),[],2);
+    feasible= all(reqCap <= 200);
+    upgraded= reqCap > 100;
+    invest= sum(500 + 0.5*lenLinks(upgraded));
+    % loads without failures and links in operation
+    Loads= calcLinkLoads(nNodes,Links,T,sP(1,:),sol);
+    active= any(Loads(:,3:4) > 0, 2);
+    % energy
+    eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
+    energy= sum(eOn(active)) + 4*sum(~active);
+end
+\end{lstlisting}
+
+\textbf{Como funciona:}
+
+Esta função junta numa só o código da 1.b, da 1.c e da 1.d: capacidade necessária e upgrades com o \code{calcLinkBand1to1}, investimento, cargas sem falhas com o \code{calcLinkLoads} e energia.
+
+Assim, cada solução do algoritmo é avaliada da mesma forma que a solução da Task 1.
 
 \subsection{2.b -- Resultados com $k = 6$ (60 s)}
 
