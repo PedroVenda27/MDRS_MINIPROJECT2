@@ -1,6 +1,8 @@
-%% Task 1 - Solution with the most available path (and pair of paths)
+%% Task 1 - Most available path
 clear; clc;
-
+                                        % Remember to run this in the
+                                        % correct folder. Otherwise it will
+                                        % not find InputDataProject2.mat
 load('../InputDataProject2.mat')        % Nodes, Links, L, T1, T2
 nNodes= size(Nodes,1);
 nLinks= size(Links,1);
@@ -10,7 +12,7 @@ T= [T1; T2];
 nFlows= nT1 + nT2;
 lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));   % Length of each link (Km)
 
-% Availability of each link. Using Vasseur Model
+% Availability of each link
 MTTR= 12;
 CC= 220;
 MTBF= (CC*365*24)./L;
@@ -31,7 +33,6 @@ for f= 1:nT1
 end
 
 % Service 2: pair of disjoint / Highest availability 
-% (all pairs are computed and the best one is selected)
 for f= nT1+1:nFlows
     [firstPaths,secondPaths,~]= kShortestPathPairs(costA,T(f,1),T(f,2),inf);
     bestAv= -1;
@@ -127,13 +128,9 @@ ylabel('Link load (Gbps)')
 legend('Direction 1', 'Direction 2', 'Location', 'northwest');
 title('1.c - Link loads without failures');
 
-%%  ----------  FUNCTIONS  ------------
 
-% Created Functions by Ourselfs: evalNetwork, calcSolution, pathAvail
-% Some Functions used are based or copied by MATLABcodes:  calcLinkBand1to1, calcLinkLoads, kShortestPath, kShortestPathPairs, dijkstra
 
-%% EvalNetwork - Calculates upgrades, investment, loads, and energy, using the professor's values
-% Evaluates the energy and the investment cost of a solution
+%% EvalNetwork - Calculates upgrades, investment, loads, and energy
 
 % INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; sol )      
 % OUTPUT:  energy ; invest ; feasible ; Cap ; Loads )   
@@ -159,10 +156,11 @@ function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,
 end
 
 %% CalcSolution - Combines everything and calculates the availability of each service.
-% Computes all the requested results of a solution
-function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
+
 % INPUT: nNodes; Links; L ; A ; T ; sP ; sol ; nT1              
 % OUTPUT: R - structure with availabilities, capacities, investment, loads and energy
+
+function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
 
     nFlows= size(T,1);
     lenLinks= L(sub2ind(size(L),Links(:,1),Links(:,2)));
@@ -194,273 +192,4 @@ end
 %% - pathAvail	Availability of a path (product of the links)
 function a= pathAvail(A,path)
     a= prod(A(sub2ind(size(A),path(1:end-1),path(2:end))));
-end
-
-%% calcLinkBand1to1 (MATLABcodes) - Required capacity on each link with 1:1 protection (worst single link failure); used in 1.b to find the upgraded links
-function Loads= calcLinkBand1to1(nNodes,Links,T,sP,Solution)
-    nFlows= size(T,1);
-    nLinks= size(Links,1);
-    aux= zeros(nNodes);
-    for i= 1:nFlows
-        if Solution(i)>0
-            path= sP{1,i}{Solution(i)};
-            for j=2:length(path)
-                aux(path(j-1),path(j))= aux(path(j-1),path(j)) + T(i,3);
-                aux(path(j),path(j-1))= aux(path(j),path(j-1)) + T(i,4);
-            end
-        end
-    end
-    for link= 1:nLinks
-        aux2= zeros(nNodes);
-        t1= Links(link,1);
-        t2= Links(link,2);
-        for i= 1:nFlows
-            if Solution(i)>0
-                path= sP{1,i}{Solution(i)};
-                pathdif= find(path==t1 | path==t2);
-                if length(pathdif)<2 || pathdif(2)-pathdif(1)>1
-                    for j=2:length(path)
-                        aux2(path(j-1),path(j))= aux2(path(j-1),path(j)) + T(i,3);
-                        aux2(path(j),path(j-1))= aux2(path(j),path(j-1)) + T(i,4);
-                    end
-                elseif ~isempty(sP{2,i})
-                    path= sP{2,i}{Solution(i)};
-                    for j=2:length(path)
-                        aux2(path(j-1),path(j))= aux2(path(j-1),path(j)) + T(i,3);
-                        aux2(path(j),path(j-1))= aux2(path(j),path(j-1)) + T(i,4);
-                    end
-                end
-            end
-        end
-        aux=max(aux,aux2);
-    end
-    Loads= [Links zeros(nLinks,2)];
-    for i= 1:nLinks
-        Loads(i,3)= aux(Loads(i,1),Loads(i,2));
-        Loads(i,4)= aux(Loads(i,2),Loads(i,1));
-    end
-end
-
-%% calcLinkLoads (MATLABcodes) - Load of each link for the selected paths; used in 1.c (link loads) and 1.d (links in sleeping mode)
-function Loads= calcLinkLoads(nNodes,Links,T,sP,Solution)
-
-    nFlows= size(T,1);
-    nLinks= size(Links,1);
-    aux= zeros(nNodes);
-    for i= 1:nFlows
-        if Solution(i)>0
-            path= sP{i}{Solution(i)};
-            for j=2:length(path)
-                aux(path(j-1),path(j))= aux(path(j-1),path(j)) + T(i,3);
-                aux(path(j),path(j-1))= aux(path(j),path(j-1)) + T(i,4);
-            end
-        end
-    end
-    Loads= [Links zeros(nLinks,2)];
-    for i= 1:nLinks
-        Loads(i,3)= aux(Loads(i,1),Loads(i,2));
-        Loads(i,4)= aux(Loads(i,2),Loads(i,1));
-    end
-end
-
-%% kShortestPath (MATLABcodes) - k shortest paths between two nodes; used with cost -log(A) to get the most available path of each Service 1 flow
-function [shortestPaths, totalCosts] = kShortestPath(netCostMatrix, source, destination, k_paths)
-
-if source > size(netCostMatrix,1) || destination > size(netCostMatrix,1)
-    warning('The source or destination node are not part of netCostMatrix');
-    shortestPaths=[];
-    totalCosts=[];
-else
-    k=1;
-    [path cost] = dijkstra(netCostMatrix, source, destination);
-    if isempty(path)
-        shortestPaths=[];
-        totalCosts=[];
-    else
-        path_number = 1;
-        P{path_number,1} = path; P{path_number,2} = cost;
-        current_P = path_number;
-        size_X=1;
-        X{size_X} = {path_number; path; cost};
-        S(path_number) = path(1);
-        shortestPaths{k} = path ;
-        totalCosts(k) = cost;
-        while (k < k_paths   &&   size_X ~= 0 )
-            for i=1:length(X)
-                if  X{i}{1} == current_P
-                    size_X = size_X - 1;
-                    X(i) = [];
-                    break;
-                end
-            end
-            P_ = P{current_P,1};
-            w = S(current_P);
-            for i = 1: length(P_)
-                if w == P_(i)
-                    w_index_in_path = i;
-                end
-            end
-            for index_dev_vertex= w_index_in_path: length(P_) - 1
-                temp_netCostMatrix = netCostMatrix;
-                for i = 1: index_dev_vertex-1
-                    v = P_(i);
-                    temp_netCostMatrix(v,:)=inf;
-                    temp_netCostMatrix(:,v)=inf;
-                end
-                SP_sameSubPath=[];
-                index =1;
-                SP_sameSubPath{index}=P_;
-                for i = 1: length(shortestPaths)
-                    if length(shortestPaths{i}) >= index_dev_vertex
-                        if P_(1:index_dev_vertex) == shortestPaths{i}(1:index_dev_vertex)
-                            index = index+1;
-                            SP_sameSubPath{index}=shortestPaths{i};
-                        end
-                    end
-                end
-                v_ = P_(index_dev_vertex);
-                for j = 1: length(SP_sameSubPath)
-                    next = SP_sameSubPath{j}(index_dev_vertex+1);
-                    temp_netCostMatrix(v_,next)=inf;
-                end
-                sub_P = P_(1:index_dev_vertex);
-                cost_sub_P=0;
-                for i = 1: length(sub_P)-1
-                    cost_sub_P = cost_sub_P + netCostMatrix(sub_P(i),sub_P(i+1));
-                end
-                [dev_p c] = dijkstra(temp_netCostMatrix, P_(index_dev_vertex), destination);
-                if ~isempty(dev_p)
-                    path_number = path_number + 1;
-                    P{path_number,1} = [sub_P(1:end-1) dev_p] ;
-                    P{path_number,2} =  cost_sub_P + c ;
-                    S(path_number) = P_(index_dev_vertex);
-                    size_X = size_X + 1;
-                    X{size_X} = {path_number;  P{path_number,1} ;P{path_number,2} };
-                else
-                end
-            end
-            if size_X > 0
-                shortestXCost= X{1}{3};
-                shortestX= X{1}{1};
-                for i = 2 : size_X
-                    if  X{i}{3} < shortestXCost
-                        shortestX= X{i}{1};
-                        shortestXCost= X{i}{3};
-                    end
-                end
-                current_P = shortestX;
-                k = k+1;
-                shortestPaths{k} = P{current_P,1};
-                totalCosts(k) = P{current_P,2};
-            else
-            end
-        end
-    end
-end
-end
-
-%% kShortestPathPairs (MATLABcodes) - k shortest pairs of link disjoint paths; used to get all pairs of each Service 2 flow and choose the most available
-function [firstPaths,secondPaths,totalPairCosts] = kShortestPathPairs(costMatrix,source,destination,k_pairs)
-
-    firstPaths= {};
-    secondPaths= {};
-    totalPairCosts= 0;
-    sP1aux= {};
-    sP2aux= {};
-    ponteiro= 0;
-    tCost= 0;
-    [shortestPath,totalCost] = kShortestPath(costMatrix,source,destination,inf);
-    auxP= shortestPath;
-    costP= totalCost;
-    for i= 1:length(costP)
-        costMatrixAux= costMatrix;
-        path1= auxP{i};
-        for j=2:length(path1)
-            costMatrixAux(path1(j),path1(j-1))= inf;
-            costMatrixAux(path1(j-1),path1(j))= inf;
-        end
-        [shortestPath,totalCost] = kShortestPath(costMatrixAux,source,destination,k_pairs);
-        for j= 1:length(totalCost)
-            ponteiro= ponteiro+1;
-            path2= shortestPath{j};
-            sP1aux{ponteiro}= path1;
-            sP2aux{ponteiro}= path2;
-            tCost(ponteiro)= costP(i) + totalCost(j);
-        end
-    end
-    [tCost,ordem]= sort(tCost);
-    sP1aux= sP1aux(ordem);
-    sP2aux= sP2aux(ordem);
-    limite= length(sP1aux);
-    pos= 1;
-    ponteiro= 2;
-    firstPaths{pos}= sP1aux{pos};
-    secondPaths{pos}= sP2aux{pos};
-    totalPairCosts(pos)= tCost(pos);
-    while ponteiro<limite && pos < k_pairs
-        copiar= true;
-        for i= 1:pos
-            if isequal(sP1aux{ponteiro},secondPaths{i}) && isequal(sP2aux{ponteiro},firstPaths{i})
-                copiar= false;
-                break;
-            end
-        end
-        if copiar
-            pos= pos+1;
-            firstPaths{pos}= sP1aux{ponteiro};
-            secondPaths{pos}= sP2aux{ponteiro};
-            totalPairCosts(pos)= tCost(ponteiro);
-        end
-        ponteiro= ponteiro+1;
-    end
-end
-
-%% dijkstra (MATLABcodes) - Shortest path between two nodes; used inside kShortestPath and kShortestPathPairs
-function [shortestPath, totalCost] = dijkstra(netCostMatrix, s, d)
-
-n = size(netCostMatrix,1);
-for i = 1:n
-    farthestPrevHop(i) = i;
-    farthestNextHop(i) = i;
-end
-visited(1:n) = false;
-distance(1:n) = inf;
-parent(1:n) = 0;
-distance(s) = 0;
-for i = 1:(n-1),
-    temp = [];
-    for h = 1:n,
-         if ~visited(h)
-             temp=[temp distance(h)];
-         else
-             temp=[temp inf];
-         end
-     end;
-     [t, u] = min(temp);
-     visited(u) = true;
-     for v = 1:n,
-         if ( ( netCostMatrix(u, v) + distance(u)) < distance(v) )
-             distance(v) = distance(u) + netCostMatrix(u, v);
-             parent(v) = u;
-         end;
-     end;
-end;
-shortestPath = [];
-if parent(d) ~= 0
-    t = d;
-    shortestPath = [d];
-    while t ~= s
-        p = parent(t);
-        shortestPath = [p shortestPath];
-
-        if netCostMatrix(t, farthestPrevHop(t)) < netCostMatrix(t, p)
-            farthestPrevHop(t) = p;
-        end;
-        if netCostMatrix(p, farthestNextHop(p)) < netCostMatrix(p, t)
-            farthestNextHop(p) = t;
-        end;
-        t = p;
-    end;
-end;
-totalCost = distance(d);
 end
