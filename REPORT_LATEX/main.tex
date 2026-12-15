@@ -157,7 +157,7 @@ O trabalho está dividido em quatro Tasks:
   \item \textbf{Energia:} uma ligação encontra-se a dormir (\emph{sleeping mode}) se não pertencer a nenhum caminho do Serviço 1 nem a nenhum caminho de serviço do Serviço 2, ou seja, só pode fazer parte de caminhos de proteção do Serviço 2. Em operação, consome $14 + 0{,}1\,\ell$ se tiver 100 Gbps ou $20 + 0{,}2\,\ell$ se tiver 200 Gbps; a dormir, consome 4, qualquer que seja a sua capacidade.
 \end{itemize}
 
-A disponibilidade das ligações segue o modelo de Vasseur, com MTTR = 12 h e CC = 220 Km:
+Disponibilidade das ligações, com MTTR = 12 h e CC = 220 Km:
 \begin{lstlisting}
 MTTR= 12;
 CC= 220;
@@ -172,7 +172,7 @@ A disponibilidade de um caminho é o produto das disponibilidades das suas liga�
 
 Tal como no Mini-Projeto 1, cada Task tem um script (\code{MiniProject2\_ExN\_Jose\_Fernandes\_Pedro\_Venda.m}) que contém, no fim do ficheiro, as funções que criámos para essa Task.
 
-As funções que nos foram fornecidas no E-Learning, na pasta \code{MATLABcodes}, ficam na mesma pasta do script, cada uma no seu próprio ficheiro, tal como foram fornecidas.
+As funções que nos foram fornecidas no E-Learning, na pasta \code{MATLABcodes}, ficam na mesma pasta do script, tal como foram fornecidas.
 
 Assim, cada pasta de exercício tem tudo o que é preciso para correr o script, e fica claro quais as funções criadas por nós (no ficheiro do exercício) e quais vêm da pasta \code{MATLABcodes} (em ficheiros separados).
 
@@ -312,7 +312,7 @@ energy= sum(eOn(active)) + 4*sum(~active); % sleeping mode: 4
 
 \textbf{Resultado:} \textbf{consumo de energia de 722,6}, com \textbf{7 ligações em \textit{sleeping mode}}: \{2-4\} \{2-5\} \{3-8\} \{4-9\} \{11-12\} \{12-13\} \{13-14\}.
 
-\subsection{1.e -- Caracterização da solução}
+\subsection{1.e -- Análise dos Resultados}
 
 \begin{table}[H]
 \centering
@@ -453,11 +453,18 @@ Ligação & Capacidade necessária & Carga sem falhas & Estado \\
 \newpage
 \section{Task 2 -- Minimizar o consumo de energia}
 
-Nesta Task o objetivo é encontrar a solução com o menor consumo de energia da rede. Para isso desenvolvemos a função \code{MultiStartHC\_Energy}, que implementa um algoritmo Multi Start Hill Climbing com soluções iniciais \code{GreedyRandomized} e corre durante um tempo limite de 60 s.
+Nesta 2º Task o objetivo é encontrar a solução que tenha o menor consumo de energia da rede.
+
+Para isso desenvolvemos a função \code{MultiStartHC\_Energy}, que implementa um algoritmo Multi Start Hill Climbing com soluções iniciais \code{GreedyRandomized} e corre durante um tempo limite de 60 s.
+
+% Na 2.a explicamos o código do algoritmo, na 2.b e na 2.c indicamos os valores obtidos e na 2.d estão as tabelas completas e a análise dos resultados.
 
 \subsection{2.a -- Algoritmo Multi Start Hill Climbing}
 
-Explicamos as funções pela ordem em que são usadas: primeiro calculamos os candidatos de cada fluxo; depois a \code{runCase} chama a \code{MultiStartHC\_Energy}, que cria soluções com o \code{GreedyRandomized} e as melhora com o \code{HillClimbing}; estas duas avaliam cada solução com a \code{solutionEnergy}, que por sua vez usa a \code{evalNetwork}.
+Nesta Parte optamos do relatorio optamos por explicar as funções que constituem a nossa Task 2 pela ordem em que são usadas:
+
+Primeiro calculamos os candidatos de cada fluxo; depois a \code{runCase} chama a \code{MultiStartHC\_Energy}, que cria soluções com o \code{GreedyRandomized} e as melhora com o \code{HillClimbing}; estas duas avaliam cada solução com a \code{solutionEnergy}, que por sua vez usa a \code{evalNetwork}.
+
 
 \textbf{1. Candidatos de cada fluxo:}
 
@@ -480,9 +487,11 @@ end
 
 Os candidatos de cada fluxo são os $k$ caminhos (Serviço 1) ou pares de caminhos (Serviço 2) mais curtos em comprimento, calculados com o \code{kShortestPath} e o \code{kShortestPathPairs} a partir da matriz de comprimentos \code{L}.
 
-Calculamos os 20 primeiros candidatos de cada fluxo uma só vez. Como os caminhos vêm ordenados por comprimento, para $k = 6$ e $k = 12$ basta usar os primeiros $k$, o que nos poupa tempo.
+Calculamos então os 20 primeiros candidatos de cada fluxo uma só vez. Como os caminhos vêm ordenados por comprimento, para $k = 6$ e $k = 12$ basta usar os primeiros $k$, o que nos poupa tempo.
 
 Uma solução é um vetor \code{sol} com o índice do candidato escolhido para cada um dos 25 fluxos.
+
+\pagebreak
 
 \textbf{2. Execução de um valor de $k$ (\code{runCase}):}
 
@@ -506,9 +515,11 @@ end
 
 \textbf{Como funciona:}
 
-É a função chamada na 2.b e na 2.c, uma vez para cada valor de $k$.
+Para a execução optamos por ficar só com os primeiros $k$ candidatos de cada fluxo (\code{sP}) e guarda quantos candidatos tem cada fluxo (\code{nSP}).
 
-Começa por ficar só com os primeiros $k$ candidatos de cada fluxo (\code{sP}) e guarda quantos candidatos tem cada fluxo (\code{nSP}). Depois corre o algoritmo (\code{MultiStartHC\_Energy}) durante 60 s e, com a melhor solução encontrada, calcula os resultados pedidos com a \code{calcSolution}, a mesma função da Task 1.
+Após esta corremos o algoritmo (\code{MultiStartHC\_Energy}) durante 60 s e, com a melhor solução encontrada, calcula-se os resultados pedidos com o \code{calcSolution}, que ja foi usado  na Task 1.
+
+
 
 \textbf{3. Função principal (\code{MultiStartHC\_Energy}):}
 
@@ -537,9 +548,14 @@ end
 
 \textbf{Como funciona:}
 
-É o algoritmo Multi Start Hill Climbing. Até acabar o tempo limite, repete dois passos: cria uma solução inicial com o \code{GreedyRandomized} e melhora-a com o \code{HillClimbing} (só se a solução inicial for válida).
+Como algoritmo Principal desenvolvemos o algoritmo Multi Start Hill Climbing.
 
-Sempre que encontra uma solução melhor do que a melhor até ao momento, guarda-a juntamente com o instante em que foi encontrada (\code{bestTime}). Conta também o número de execuções do Hill Climbing (\code{noCycles}), como pede o enunciado.
+Este Até acabar o tempo limite, repete dois passos:
+
+cria uma solução inicial com o\code{GreedyRandomized} e melhora-a com o \code{HillClimbing} (se a solução inicial for válida).
+
+Sempre que este encontra por encontra uma solução melhor, guarda-a bem como o instante em que foi encontrada (\code{bestTime}).
+Para alem disso este conta também o número de execuções do Hill Climbing (\code{noCycles}).
 
 \textbf{4. Solução inicial (\code{GreedyRandomized}):}
 
@@ -566,9 +582,11 @@ end
 
 \textbf{Como funciona:}
 
-Usámos a 1.ª alternativa das aulas: os fluxos são percorridos por uma ordem aleatória (\code{randperm}) e, para cada um, experimentamos todos os candidatos e ficamos com o que dá menor energia juntamente com os fluxos já colocados.
+Os fluxos são então percorridos por uma ordem aleatória (\code{randperm}) e, para cada um, experimentamos todos os candidatos e ficamos com o que dá menor energia juntamente com os fluxos já colocados.
 
-A aleatoriedade está na ordem dos fluxos, por isso cada execução começa numa solução diferente. Os fluxos que ainda não têm caminho ficam com índice 0 e são ignorados pelo \code{calcLinkBand1to1} e pelo \code{calcLinkLoads}.
+Esta é feita aleatoriamente na ordem dos fluxos, por isso cada execução começa numa solução diferente.
+
+Os fluxos que ainda não têm caminho é lhes atribuido  0 e são posteriormente ignorados pelo \code{calcLinkBand1to1} e pelo \code{calcLinkLoads}.
 
 \textbf{5. Melhoria da solução (\code{HillClimbing}):}
 
@@ -604,9 +622,11 @@ end
 
 \textbf{Como funciona:}
 
-Usámos a variante do melhor vizinho. Os vizinhos de uma solução são as soluções que mudam o candidato de um só fluxo.
+Aqui utilizamos então a variante do melhor vizinho.
 
-Em cada iteração avaliamos todos os vizinhos e passamos para o melhor. O algoritmo pára quando nenhum vizinho é melhor (ótimo local) ou quando acaba o tempo.
+Em cada iteração avaliamos todos os vizinhos e passamos para o melhor.
+
+Este apenas finaliza a sua execução quando nenhum vizinho é melhor ou quando acaba o tempo.
 
 \textbf{6. Função de avaliação (\code{solutionEnergy}):}
 
@@ -623,9 +643,10 @@ end
 
 \textbf{Como funciona:}
 
-É a função que o \code{GreedyRandomized} e o \code{HillClimbing} chamam para avaliar cada solução. Devolve a energia da solução, calculada pela \code{evalNetwork}.
+Por sua vez esta é a função que o \code{GreedyRandomized} e o \code{HillClimbing} chamam para avaliar cada solução.
+Esta tem como função devolve a energia da solução, calculada pela \code{evalNetwork}.
 
-Se alguma ligação precisar de mais de 200 Gbps a solução é inválida e passa a valer infinito, para o algoritmo nunca a escolher.
+Se alguma destas ligações precisar de mais de 200 Gbps a solução é colocada como inválida e é lhe colocada um valor infinito, para que o algoritmo nunca a acabe por escolher escolher.
 
 \textbf{7. Avaliação da rede (\code{evalNetwork}):}
 
@@ -648,13 +669,13 @@ end
 
 \textbf{Como funciona:}
 
-Esta função junta numa só o código da 1.b, da 1.c e da 1.d: capacidade necessária e upgrades com o \code{calcLinkBand1to1}, investimento, cargas sem falhas com o \code{calcLinkLoads} e energia.
+Esta função junta numa só partes de código da 1.b, 1.c e 1.d: capacidade necessária e upgrades com o \code{calcLinkBand1to1}, investimento, cargas sem falhas com o \code{calcLinkLoads} e energia.
 
-Assim, cada solução do algoritmo é avaliada da mesma forma que a solução da Task 1.
+Assim, e para posterior comparação cada solução do algoritmo é avaliada da mesma forma que a solução da Task 1.
 
 \subsection{2.b -- Resultados com $k = 6$ (60 s)}
 
-Nesta alínea corremos o algoritmo da 2.a durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2:
+Feitos então os algoritmos para esta task corremos o algoritmo da 2.a durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2:
 
 \begin{lstlisting}
 R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
@@ -672,7 +693,7 @@ R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
 \subsection{2.c -- Resultados com $k = 12$ e $k = 20$ (60 s)}
 
-Nesta alínea corremos o mesmo algoritmo durante 60 s, primeiro com $k = 12$ e depois com $k = 20$ candidatos para cada fluxo:
+Por sua vez corremos o mesmo algoritmo durante 60 s, desta vez primeiro com $k = 12$ e depois com $k = 20$ candidatos para cada fluxo:
 
 \begin{lstlisting}
 R12= runCase(12,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
@@ -701,13 +722,13 @@ R20= runCase(20,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
 As ligações em \textit{sleeping mode} de cada solução estão na Tabela~\ref{tab:links2}.
 
-\subsection{2.d -- Impacto do número de candidatos}
 
-Nesta alínea analisamos em conjunto os resultados da 2.b e da 2.c.
+\subsection{2.d -- Análise dos Resultados}
+
 
 \begin{table}[H]
 \centering
-\caption{Melhores soluções da Task 2 para $k$ = 6, 12 e 20.}
+\caption{Resultados Task 2 para $k$ = 6, 12 e 20.}
 \begin{tabular}{lccc}
 \toprule
  & $k = 6$ & $k = 12$ & $k = 20$ \\
@@ -728,7 +749,7 @@ Execuções do Hill Climbing & 86 & 36 & 23 \\
 
 \begin{table}[H]
 \centering
-\caption{Ligações com upgrade e ligações em \textit{sleeping mode} (Task 2).}\label{tab:links2}
+\caption{Ligações \textit{"Upgrade"} e ligações em\textit{"Sleeping Mode"} (Task 2).}\label{tab:links2}
 \footnotesize
 \begin{tabularx}{\textwidth}{c X X}
 \toprule
@@ -741,7 +762,6 @@ $k$ & Upgrade & \textit{Sleeping mode} \\
 \end{tabularx}
 \end{table}
 
-O número de candidatos $k$ muda duas coisas ao mesmo tempo: o tamanho do espaço de soluções e o tempo que o algoritmo gasta em cada iteração.
 
 \begin{table}[H]
 \centering
@@ -767,33 +787,44 @@ Execuções do Hill Climbing em 60 s        & 86 & 36 & 23 \\
 
 \textbf{Justificações e Conclusões:}
 \begin{itemize}
-  \item \textbf{Espaço de procura vs.\ tempo:}
+  \item \textbf{Espaço de Procura e Resultados vs.\ Tempo -- Solução Limitada pelo Tempo:}
 
-  Com mais candidatos há soluções melhores disponíveis, mas cada avaliação chama o \code{calcLinkBand1to1}, por isso cada Greedy Randomized e cada passo do Hill Climbing demoram cerca de $k$ vezes mais. Em 60 s o algoritmo fez 86 execuções com $k = 6$ e só 23 com $k = 20$.
+  Com mais candidatos há consequentemente soluções melhores disponíveis, mas cada avaliação chama o \code{calcLinkBand1to1}, por isso cada Greedy Randomized e cada passo do Hill Climbing demoram cerca de $k$ vezes mais.
 
-  \item \textbf{Consumo de energia:}
+  Conseguimos observar isso, uma vez que em 60 s o algoritmo fez 86 execuções com $k = 6$ e só 23 com $k = 20$.
 
-  A melhor energia foi obtida com $k = 12$ (517,5), mas a diferença para $k = 6$ (519,8) é pequena e $k = 20$ foi o pior (524,6). Com $k = 6$ os candidatos são caminhos curtos, o que limita a concentração do tráfego; com $k = 20$ o espaço é tão grande que 23 execuções não chegam para o explorar. O $k = 12$ foi o melhor compromisso.
+  Também no tempo da melhor solução: com $k = 6$ a melhor solução apareceu aos 6,91 s, e o resto do tempo não trouxe melhorias, enquanto com $k = 12$ e $k = 20$ só apareceu aos 50,30 s e aos 46,16 s, perto do fim do tempo limite.
 
-  \item \textbf{Ligações em \textit{sleeping mode} e upgrades:}
+  Ou seja, podemos concluir que, para estes valores de $k$, 60 s não chegam e o algoritmo poderia encontrar soluções melhores caso tivesse mais tempo.
 
-  Para poupar energia o algoritmo concentra o tráfego em menos ligações, e com mais candidatos há mais formas de o fazer (14, 16 e 17 em \textit{sleeping mode}). Mas concentrar o tráfego obriga a mais upgrades (3, 5 e 7), e uma ligação de 200 Gbps consome $20 + 0{,}2\,\ell$ em vez de $14 + 0{,}1\,\ell$. Por isso a solução de $k = 20$, apesar de ter mais ligações em \textit{sleeping mode}, gasta mais energia.
+  \item \textbf{Melhor Consumo de Energia = Equilíbrio entre (Número de candidatos / Tempo de procura):}
 
-  \item \textbf{Investimento e cargas:}
+  A melhor energia foi obtida com $k = 12$ (517,5), mas a diferença para $k = 6$ (519,8) é pequena, e $k = 20$ foi o pior caso (524,6).
 
-  O investimento não entra no objetivo, por isso sobe com $k$ (1736,5, 2856,5 e 3956,5). A pior carga (134,30, 134,30 e 167,80 Gbps) e a carga média (40,01, 41,48 e 44,17 Gbps) também sobem, porque há menos ligações ativas a transportar o mesmo tráfego.
+  Com $k = 6$ os candidatos são só caminhos curtos, o que limita a concentração do tráfego num menor número de ligações.
 
-  \item \textbf{Disponibilidade:}
+  Com $k = 20$ o espaço de soluções é tão grande que 23 execuções do Hill Climbing não chegam para o explorar bem.
 
-  Com mais candidatos o algoritmo pode escolher caminhos mais longos, que são menos disponíveis. O Serviço 1 desce de 0,9970720 ($k = 6$) para cerca de 0,99692 ($k = 12$ e 20). O Serviço 2 quase não muda (cerca de 0,99999), porque a proteção 1:1 compensa os caminhos mais longos.
+  Assim, $k = 12$ foi o valor com o melhor compromisso entre a variedade de caminhos candidatos e o número de execuções do Hill Climbing que cabem nos 60 s.
 
-  \item \textbf{Tempo da melhor solução:}
+  \item \textbf{Mais Ligações em \textit{Sleeping Mode} = Mais Upgrades, Investimento e Carga:}
 
-  Com $k = 6$ a melhor solução apareceu aos 6,91 s e o resto do tempo não trouxe melhorias. Com $k = 12$ e $k = 20$ só apareceu aos 50,30 s e 46,16 s, perto do fim, o que indica que 60 s não chegam para estes valores de $k$.
+  Para poupar energia o algoritmo concentra o tráfego em menos ligações, e com mais candidatos há mais formas de o fazer: 14, 16 e 17 ligações em \textit{sleeping mode} para $k = 6$, 12 e 20.
 
-  \item \textbf{Limitação:}
+  No entanto, concentrar o tráfego obriga a mais upgrades (3, 5 e 7), e uma ligação de 200 Gbps consome $20 + 0{,}2\,\ell$ em vez de $14 + 0{,}1\,\ell$. Por isso, a solução de $k = 20$, apesar de ter mais ligações em \textit{sleeping mode}, acaba por gastar mais energia.
 
-  Cada $k$ foi corrido uma só vez e o algoritmo é aleatório, por isso diferenças pequenas (como entre $k = 6$ e $k = 12$) podem dever-se em parte ao acaso.
+  Como o investimento não é um requisito nesta Task 2, este sobe gradualmente com o $k$ (1736,5, 2856,5 e 3956,5).
+
+  A pior carga (134,30, 134,30 e 167,80 Gbps) e a carga média (40,01, 41,48 e 44,17 Gbps) também sobem, uma vez que acabamos por ter menos ligações ativas a transportar o mesmo tráfego.
+
+  \item \textbf{Mais Candidatos = Caminhos com Menor Consumo, mas Menos Disponíveis:}
+
+  Com mais candidatos, o algoritmo acaba por vezes por escolher caminhos mais longos apenas devido ao consumo de energia, que, como vimos na Task 1, são menos disponíveis.
+
+  O Serviço 1 desce de 0,9970720 ($k = 6$) para cerca de 0,99692 ($k = 12$ e 20).
+
+  Já o Serviço 2 quase não muda (cerca de 0,99999), porque a proteção 1:1 acaba por compensar os caminhos mais longos.
+
 \end{itemize}
 
 % ============================================================
@@ -802,9 +833,15 @@ Execuções do Hill Climbing em 60 s        & 86 & 36 & 23 \\
 \newpage
 \section{Task 3 -- Minimizar o custo de investimento}
 
-Nesta Task o objetivo é encontrar a solução com o menor custo de investimento. Usámos o mesmo algoritmo da Task 2, alterando apenas a função que avalia cada solução.
+Nesta 3.ª Task o objetivo é encontrar a solução que tenha o menor custo de investimento da rede.
+
+Para isso usámos o mesmo algoritmo da Task 2, uma vez que várias das funções são iguais, alterando apenas a função que avalia cada solução. A função principal passa a ser a \code{MultiStartHC\_Invest}.
+
+% Na 3.a explicamos o que muda no código, na 3.b e na 3.c indicamos os valores obtidos e na 3.d estão as tabelas e a análise dos resultados.
 
 \subsection{3.a -- Algoritmo Multi Start Hill Climbing}
+
+Tal como na 2.a, explicamos as funções da Task 3 pela ordem em que são usadas: primeiro calculamos os candidatos de cada fluxo; depois a \code{runCase} chama a \code{MultiStartHC\_Invest}, que cria soluções com o \code{GreedyRandomized} e as melhora com o \code{HillClimbing}; estas duas avaliam cada solução com a \code{solutionInvest}, que por sua vez usa a \code{evalNetwork}.
 
 \begin{table}[H]
 \centering
@@ -820,7 +857,64 @@ Nesta Task o objetivo é encontrar a solução com o menor custo de investimento
 \end{tabularx}
 \end{table}
 
-\textbf{Função de avaliação (\code{solutionInvest}):}
+\textbf{1. Candidatos de cada fluxo:}
+
+\textbf{Como funciona:}
+
+São exatamente os mesmos da 2.a: os 20 caminhos (Serviço 1) ou pares de caminhos (Serviço 2) mais curtos em comprimento, calculados uma só vez, dos quais usamos os primeiros $k$.
+
+\textbf{2. Execução de um valor de $k$ (\code{runCase}):}
+
+\begin{lstlisting}
+[bestSol,~,noCycles,bestTime]= MultiStartHC_Invest(nNodes,Links,lenLinks,T,sP,nSP,timeLimit);
+\end{lstlisting}
+
+\textbf{Como funciona:}
+
+A \code{runCase} é igual à da 2.a: fica só com os primeiros $k$ candidatos de cada fluxo e, no fim, calcula os resultados pedidos com a \code{calcSolution}.
+
+A única linha que muda é a chamada ao algoritmo, que passa a ser a \code{MultiStartHC\_Invest}.
+
+\textbf{3. Função principal (\code{MultiStartHC\_Invest}):}
+
+\begin{lstlisting}
+function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,lenLinks,T,sP,nSP,timeLimit)
+    ...
+    while toc(t) < timeLimit
+        [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP);
+        if obj < inf             % only feasible solutions are improved
+            [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLimit);
+        end
+        noCycles= noCycles + 1;
+        if obj < bestObj
+            bestSol= sol;
+            bestObj= obj;
+            bestTime= toc(t);    % runtime of the best solution
+        end
+    end
+end
+\end{lstlisting}
+
+\textbf{Como funciona:}
+
+Funciona da mesma forma que a \code{MultiStartHC\_Energy}: até acabar o tempo limite, cria uma solução inicial com o \code{GreedyRandomized} e melhora-a com o \code{HillClimbing}.
+
+A diferença é que agora o valor \code{obj} de cada solução é o seu custo de investimento, por isso a melhor solução guardada é a de menor investimento. Continua a guardar o \code{bestTime} e a contar o número de execuções do Hill Climbing (\code{noCycles}).
+
+\textbf{4. Solução inicial (\code{GreedyRandomized}) e 5. Melhoria da solução (\code{HillClimbing}):}
+
+\begin{lstlisting}
+v= solutionInvest(nNodes,Links,lenLinks,T,sP,sol);     % GreedyRandomized
+v= solutionInvest(nNodes,Links,lenLinks,T,sP,neigh);   % HillClimbing
+\end{lstlisting}
+
+\textbf{Como funciona:}
+
+As duas funções são iguais às da 2.a: o \code{GreedyRandomized} percorre os fluxos por uma ordem aleatória e escolhe para cada um o melhor candidato, e o \code{HillClimbing} passa sempre para o melhor vizinho até chegar a um ótimo local ou acabar o tempo.
+
+A única alteração é que, para avaliar cada solução, passam a chamar a \code{solutionInvest} em vez da \code{solutionEnergy}. Assim, o Greedy escolhe o candidato que dá menor investimento e o Hill Climbing procura o vizinho com menor investimento.
+
+\textbf{6. Função de avaliação (\code{solutionInvest}):}
 
 \begin{lstlisting}
 function v= solutionInvest(nNodes,Links,lenLinks,T,sP,sol)
@@ -835,19 +929,25 @@ end
 
 \textbf{Como funciona:}
 
-A \code{evalNetwork} já calculava a energia e o investimento, por isso bastou devolver o investimento em vez da energia. As soluções inválidas continuam a valer infinito.
+É a função que o \code{GreedyRandomized} e o \code{HillClimbing} chamam para avaliar cada solução. Esta devolve o custo de investimento da solução, calculado pela \code{evalNetwork}.
 
-O resto do algoritmo é igual ao da 2.a: os mesmos candidatos, o Multi Start (\code{MultiStartHC\_Invest}), o Greedy Randomized (1.ª alternativa), o Hill Climbing (melhor vizinho) e a função \code{runCase}. Só muda a função que estas chamam para avaliar cada solução.
+Tal como na Task 2, se alguma ligação precisar de mais de 200 Gbps a solução é inválida e passa a valer infinito, para que o algoritmo nunca a escolha.
+
+\textbf{7. Avaliação da rede (\code{evalNetwork}):}
+
+\textbf{Como funciona:}
+
+É a mesma função da 2.a. Como esta já calculava a energia e o investimento, bastou que a \code{solutionInvest} use o investimento (segunda saída) em vez da energia (primeira saída).
+
+Assim, as soluções da Task 3 são avaliadas da mesma forma que as das Tasks 1 e 2, o que nos permite compará-las na Task 4.
 
 \subsection{3.b -- Resultados com $k = 6$ (60 s)}
 
-Código usado:
+Feitas então as alterações ao algoritmo, corremos o algoritmo da 3.a durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2:
 
 \begin{lstlisting}
 R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 \end{lstlisting}
-
-\textbf{Como funciona:} o algoritmo corre durante 60 s com $k = 6$ caminhos candidatos para cada fluxo do Serviço 1 e $k = 6$ pares de caminhos candidatos para cada fluxo do Serviço 2.
 
 \textbf{Resultado da melhor solução:}
 \begin{itemize}
@@ -861,14 +961,12 @@ R6= runCase(6,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 
 \subsection{3.c -- Resultados com $k = 12$ e $k = 20$ (60 s)}
 
-Código usado:
+Por sua vez corremos o mesmo algoritmo durante 60 s, desta vez primeiro com $k = 12$ e depois com $k = 20$ candidatos para cada fluxo:
 
 \begin{lstlisting}
 R12= runCase(12,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 R20= runCase(20,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
 \end{lstlisting}
-
-\textbf{Como funciona:} repetimos a 3.b com $k = 12$ e $k = 20$ candidatos para cada fluxo.
 
 \textbf{Resultado da melhor solução com $k = 12$:}
 \begin{itemize}
@@ -890,13 +988,11 @@ R20= runCase(20,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit);
   \item \textbf{Execuções do Hill Climbing:} 18.
 \end{itemize}
 
-\subsection{3.d -- Impacto do número de candidatos}
-
-Nesta alínea analisamos em conjunto os resultados da 3.b e da 3.c.
+\subsection{3.d -- Análise dos Resultados}
 
 \begin{table}[H]
 \centering
-\caption{Melhores soluções da Task 3 para $k$ = 6, 12 e 20.}
+\caption{Resultados Task 3 para $k$ = 6, 12 e 20.}
 \begin{tabular}{lccc}
 \toprule
  & $k = 6$ & $k = 12$ & $k = 20$ \\
@@ -924,25 +1020,34 @@ Execuções do Hill Climbing & 75 & 33 & 18 \\
 
 \textbf{Justificações e Conclusões:}
 \begin{itemize}
-  \item \textbf{O $k$ não muda o investimento:}
+  \item \textbf{O $k$ não muda o Investimento = Investimento Mínimo da Rede:}
 
-  Os três valores de $k$ chegam ao mesmo investimento de 557,0, só com a ligação \{14-16\} com upgrade. Como o mesmo valor aparece com $k = 6$, 12 e 20, tudo indica que este é o investimento mínimo nesta rede: com os 6 caminhos mais curtos já há candidatos suficientes para espalhar o tráfego.
+  Os três valores de $k$ chegam ao mesmo investimento de 557,0, só com a ligação \{14-16\} com upgrade.
 
-  \item \textbf{Rapidez:}
-
-  A melhor solução foi encontrada em poucos segundos (3,98 s, 2,35 s e 4,43 s). Um $k$ maior só reduz o número de execuções do Hill Climbing (75, 33 e 18), porque cada uma demora mais, sem melhorar o resultado. Para este objetivo, $k = 6$ chega e é o mais eficiente.
+  Como o mesmo valor aparece com $k = 6$, 12 e 20, tudo indica que este é o investimento mínimo nesta rede: com os 6 caminhos mais curtos já há candidatos suficientes para espalhar o tráfego.
 
   \item \textbf{Porque o $k$ importa menos do que na Task 2:}
 
-  Para minimizar o investimento basta espalhar o tráfego para nenhuma ligação passar dos 100 Gbps, e os caminhos curtos já fazem isso. Há muitas soluções com o mesmo custo, porque o custo só muda quando uma ligação passa a precisar de upgrade. Já para minimizar a energia é preciso concentrar o tráfego, e isso precisa de caminhos alternativos mais longos.
+  Para minimizar o investimento basta espalhar o tráfego para que nenhuma ligação passe dos 100 Gbps, e os caminhos curtos já fazem isso.
 
-  \item \textbf{Outros resultados iguais:}
+  Há também muitas soluções com o mesmo custo, porque o custo só muda quando uma ligação passa a precisar de upgrade.
 
-  As três soluções têm o mesmo upgrade e as mesmas 3 ligações em \textit{sleeping mode}, por isso a energia (737,5), a pior carga (78,70 Gbps) e as disponibilidades são iguais. Só a carga média muda um pouco (36,74, 36,93 e 36,71 Gbps): são soluções diferentes com o mesmo investimento.
+  Já para minimizar a energia (Task 2) é preciso concentrar o tráfego em menos ligações, e isso precisa de caminhos alternativos mais longos.
 
-  \item \textbf{Limitação:}
+  \item \textbf{Solução Encontrada Rapidamente = Mais Candidatos só Gastam Tempo:}
 
-  Cada $k$ foi corrido uma só vez, mas aqui isso pesa pouco, porque os três chegaram ao mesmo resultado muito depressa.
+  A melhor solução foi encontrada em poucos segundos (3,98 s, 2,35 s e 4,43 s), ao contrário da Task 2.
+
+  Um $k$ maior só reduz o número de execuções do Hill Climbing (75, 33 e 18), porque cada uma demora mais, sem melhorar o resultado.
+
+  Ou seja, podemos concluir que para este objetivo $k = 6$ chega e é o mais eficiente, e que neste caso os 60 s são mais do que suficientes.
+
+  \item \textbf{Mesmo Investimento = Restantes Resultados Iguais:}
+
+  As três soluções têm o mesmo upgrade e as mesmas 3 ligações em \textit{sleeping mode}, por isso a energia (737,5), a pior carga (78,70 Gbps) e as disponibilidades são iguais.
+
+  Só a carga média muda um pouco (36,74, 36,93 e 36,71 Gbps), o que mostra que são soluções diferentes, mas com o mesmo investimento.
+
 \end{itemize}
 
 % ============================================================
