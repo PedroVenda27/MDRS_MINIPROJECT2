@@ -98,6 +98,7 @@ function R= runCase(k,allP,nNodes,Links,lenLinks,L,A,T,nT1,timeLimit)
     fprintf(" Number of Hill Climbing runs = %d\n", noCycles);
 end
 
+
 %% MultiStartHC_Invest - Multi Start Hill Climbing with Greedy Randomized initial solutions (minimizes the investment cost)
 % Repeats Greedy Randomized + Hill Climbing until the time limit and keeps the best solution
 
@@ -129,6 +130,7 @@ function [bestSol,bestObj,noCycles,bestTime] = MultiStartHC_Invest(nNodes,Links,
     end
 end
 
+
 %% GreedyRandomized - Builds an initial solution: random order of the flows, best candidate (investment cost) for each flow
 % 1st alternative: random order of the flows; for each flow, the candidate with the lowest investment cost with the flows already routed
 
@@ -153,6 +155,7 @@ function [sol,obj]= GreedyRandomized(nNodes,Links,lenLinks,T,sP,nSP)
     end
     obj= solutionInvest(nNodes,Links,lenLinks,T,sP,sol);
 end
+
 
 %% HillClimbing - Improves a solution by changing the candidate of one flow at a time (best neighbour)
 % Best neighbour variant: neighbours = solutions that change the candidate of a single flow
@@ -188,6 +191,7 @@ function [sol,obj]= HillClimbing(nNodes,Links,lenLinks,T,sP,nSP,sol,obj,t,timeLi
     end
 end
 
+
 %% solutionInvest - Investment cost of a solution (infinite if any link needs more than 200 Gbps)
 % Investment cost of the solution; infinite if any link needs more than 200 Gbps
 
@@ -202,6 +206,7 @@ function v= solutionInvest(nNodes,Links,lenLinks,T,sP,sol)
         v= inf;
     end
 end
+
 
 %% EvalNetwork - Calculates upgrades, investment, loads, and energy, using the professor's functions
 % Evaluates the energy and the investment cost of a solution
@@ -228,6 +233,7 @@ function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,
     eOn= (14 + 0.1*lenLinks).*(~upgraded) + (20 + 0.2*lenLinks).*upgraded;
     energy= sum(eOn(active)) + 4*sum(~active);
 end
+
 
 %% CalcSolution - Combines everything and calculates the availability of each service
 % Computes all the requested results of a solution
@@ -264,16 +270,17 @@ function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
     R.availS2= mean(R.avail(nT1+1:end));
 end
 
+
 %% pathAvail - Availability of a path (product of the links)
 function a= pathAvail(A,path)
     a= prod(A(sub2ind(size(A),path(1:end-1),path(2:end))));
 end
 
+
 %% printSolution - Prints the requested results of a solution
 % Prints the results of a solution (computed by calcSolution)
 
 % INPUT: ( R ; Links )
-% OUTPUT: ( - )
 
 function printSolution(R,Links)
     fprintf(' Avg. availability Service 1 = %.7f\n', R.availS1);

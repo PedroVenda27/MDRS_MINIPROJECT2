@@ -1,8 +1,6 @@
 %% Task 1 - Most available path
 clear; clc;
-                                        % Remember to run this in the
-                                        % correct folder. Otherwise it will
-                                        % not find InputDataProject2.mat
+
 load('../InputDataProject2.mat')        % Nodes, Links, L, T1, T2
 nNodes= size(Nodes,1);
 nLinks= size(Links,1);
@@ -129,11 +127,10 @@ legend('Direction 1', 'Direction 2', 'Location', 'northwest');
 title('1.c - Link loads without failures');
 
 
-
 %% EvalNetwork - Calculates upgrades, investment, loads, and energy
 
 % INPUT: ( nNodes ; Links ; lenLinks ; T ; sP ; sol )      
-% OUTPUT:  energy ; invest ; feasible ; Cap ; Loads )   
+% OUTPUT: ( energy ; invest ; feasible ; Cap ; Loads )   
 
 function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,T,sP,sol) 
 
@@ -155,9 +152,10 @@ function [energy,invest,feasible,Cap,Loads] = evalNetwork(nNodes,Links,lenLinks,
     energy= sum(eOn(active)) + 4*sum(~active);
 end
 
+
 %% CalcSolution - Combines everything and calculates the availability of each service.
 
-% INPUT: nNodes; Links; L ; A ; T ; sP ; sol ; nT1              
+% INPUT: ( nNodes; Links; L ; A ; T ; sP ; sol ; nT1 )              
 % OUTPUT: R - structure with availabilities, capacities, investment, loads and energy
 
 function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
@@ -189,7 +187,8 @@ function R = calcSolution(nNodes,Links,L,A,T,sP,sol,nT1)
     R.availS2= mean(R.avail(nT1+1:end));
 end
 
-%% - pathAvail	Availability of a path (product of the links)
+
+%% - pathAvail - Availability of a path (product of the links)
 function a= pathAvail(A,path)
     a= prod(A(sub2ind(size(A),path(1:end-1),path(2:end))));
 end
